@@ -45,15 +45,16 @@ test("at minimum zoom the whole covered box stays in the free area", () => {
   expect(y1).toBeLessThanOrEqual(size.height - insets.bottom + 0.5);
 });
 
-test("an inset makes the east edge reachable at the free-area edge and centers there", () => {
+test("zoomed in with insets, the east edge can reach the center of the free area", () => {
   const size = { width: 800, height: 600 };
   const insets = { right: 240, bottom: 120 };
   const edge = clampView({ ...view, zoom: 7, longitude: 80, latitude: -90 }, size, insets);
-  const vp = new WebMercatorViewport({ ...toCanvasViewState(edge, insets), width: size.width, height: size.height });
-  expect(vp.project([-66, -38.5])[0]).toBeCloseTo(size.width - insets.right, 0);
-  expect(vp.project([edge.longitude, edge.latitude])[0]).toBeCloseTo((size.width - insets.right) / 2, 0);
-  expect(vp.project([edge.longitude, edge.latitude])[1]).toBeCloseTo((size.height - insets.bottom) / 2, 0);
-  expect(vp.project([-70, -43])[1]).toBeCloseTo(size.height - insets.bottom, 0);
+  expect(edge.longitude).toBeCloseTo(-66, 8);
+  expect(edge.latitude).toBeCloseTo(-43, 8);
+  const vp = new WebMercatorViewport({ ...toCanvasViewState(edge, insets), ...size });
+  const [x, y] = vp.project([-66, -43]);
+  expect(x).toBeCloseTo((size.width - insets.right) / 2, 6);
+  expect(y).toBeCloseTo((size.height - insets.bottom) / 2, 6);
 });
 
 test("canvas view places the free-area camera center at the free-area screen center", () => {
@@ -94,18 +95,61 @@ test("clampView lowers to the box-fit zoom with margin and caps zoom at 12", () 
   expect(MAX_ZOOM).toBe(12);
 });
 
-test("clampView keeps the box outside the free area at zooms where the view is smaller", () => {
-  const sizes = [
-    { width: 800, height: 600 },
-    { width: 390, height: 400 },
-    { width: 1400, height: 500 },
-  ];
-  for (const size of sizes)
-    for (const zoom of [7, 9, 12])
-      for (const [longitude, latitude] of [[-80, -30], [-60, -50], [-74, -43], [-66, -34], [-70, -38.5]] as const) {
-        const out = clampView({ ...view, zoom, longitude, latitude }, size);
-        expect(boxCoversCard(out, size)).toBe(true);
-      }
+test.each([0, 30])("the floor is reachable at pitch 40 and bearing %i", (bearing) => {
+  const size = { width: 1280, height: 720 };
+  const insets = { right: 472, top: 68, bottom: 88 };
+  const floor = minZoom(size, insets);
+  const out = clampView({ ...view, zoom: floor, pitch: 40, bearing }, size, insets);
+  expect(out.zoom).toBeCloseTo(floor, 8);
+  expect(out.pitch).toBe(40);
+  expect(out.bearing).toBe(bearing);
+});
+
+test("tilted panning stays continuous as the zoom crosses the fit level", () => {
+  const size = { width: 1280, height: 720 };
+  const insets = { right: 472, top: 68, bottom: 88 };
+  const fit = fitZoom(size, insets);
+  const edge = { ...view, longitude: -66, latitude: -34, pitch: 40, bearing: 30 };
+  const step = 0.0001;
+  const before = clampView({ ...edge, zoom: fit - step }, size, insets);
+  const after = clampView({ ...edge, zoom: fit + step }, size, insets);
+  expect(before.zoom).toBeCloseTo(fit - step, 8);
+  expect(after.zoom).toBeCloseTo(fit + step, 8);
+  expect(Math.abs(before.longitude - after.longitude)).toBeLessThan(0.01);
+  expect(Math.abs(before.latitude - after.latitude)).toBeLessThan(0.01);
+});
+
+test("an off-center wheel anchor on a phone cannot clip the coverage at the tilted floor", () => {
+  const size = { width: 390, height: 506 };
+  const insets = { right: 64, top: 68 };
+  const requested = { ...view, zoom: 4.34, longitude: -66.1765, latitude: -39.2728, pitch: 40 };
+  const out = clampView(requested, size, insets);
+  expect(out.zoom).toBeCloseTo(requested.zoom, 6);
+  const vp = new WebMercatorViewport({ ...toCanvasViewState(out, insets), ...size });
+  const [west, south, east, north] = COVER_BOX;
+  for (const corner of [[west, south], [west, north], [east, south], [east, north]]) {
+    const [x, y] = vp.project(corner);
+    expect(x).toBeGreaterThanOrEqual(-0.001);
+    expect(x).toBeLessThanOrEqual(size.width - insets.right + 0.001);
+    expect(y).toBeGreaterThanOrEqual(insets.top - 0.001);
+    expect(y).toBeLessThanOrEqual(size.height + 0.001);
+  }
+});
+
+test("a tilted phone constrains panning when the whole region fits at only one center", () => {
+  const size = { width: 390, height: 844 };
+  const insets = { top: 64 };
+  const zoom = fitZoom(size, insets);
+  const out = clampView({ ...view, zoom, pitch: 40, longitude: -90 }, size, insets);
+  const vp = new WebMercatorViewport({ ...toCanvasViewState(out, insets), ...size });
+  const [west, south, east, north] = COVER_BOX;
+  for (const corner of [[west, south], [west, north], [east, south], [east, north]]) {
+    const [x, y] = vp.project(corner);
+    expect(x).toBeGreaterThanOrEqual(-0.001);
+    expect(x).toBeLessThanOrEqual(size.width + 0.001);
+    expect(y).toBeGreaterThanOrEqual(insets.top - 0.001);
+    expect(y).toBeLessThanOrEqual(size.height + 0.001);
+  }
 });
 
 test("clampView leaves a valid view alone and keeps pitch and bearing", () => {
@@ -126,58 +170,12 @@ test("clampView preserves transition props", () => {
   expect((out as { transitionDuration?: number }).transitionDuration).toBe(800);
 });
 
-/** Every corner of the card, unprojected on the ground, must lie inside the covered box. */
-function cardInsideBox(v: MapViewState, size: { width: number; height: number }) {
-  const vp = new WebMercatorViewport({ ...v, ...size });
-  const [w, s, e, n] = COVER_BOX;
-  const tol = 1e-6;
-  return ([[0, 0], [size.width, 0], [0, size.height], [size.width, size.height]] as const).every(([x, y]) => {
-    const [lon, lat] = vp.unproject([x, y]);
-    return lon >= w - tol && lon <= e + tol && lat >= s - tol && lat <= n + tol;
-  });
-}
-
-test("tilted clamps contain the full free-area footprint on the full canvas", () => {
+test.each([0, 40, 60])("at close zoom the camera can center on the coverage edge at pitch %i", (pitch) => {
   const size = { width: 800, height: 600 };
   const insets = { right: 240, top: 68, bottom: 120 };
-  const out = clampView({ ...view, pitch: 40, bearing: 30, zoom: 7, longitude: -70, latitude: -38.5 }, size, insets);
-  const vp = new WebMercatorViewport({ ...toCanvasViewState(out, insets), ...size });
-  const corners: [number, number][] = [
-    [0, insets.top],
-    [size.width - insets.right, insets.top],
-    [0, size.height - insets.bottom],
-    [size.width - insets.right, size.height - insets.bottom],
-  ];
-  for (const corner of corners) {
-    const [lon, lat] = vp.unproject(corner);
-    expect(lon).toBeGreaterThanOrEqual(COVER_BOX[0] - 1e-6);
-    expect(lon).toBeLessThanOrEqual(COVER_BOX[2] + 1e-6);
-    expect(lat).toBeGreaterThanOrEqual(COVER_BOX[1] - 1e-6);
-    expect(lat).toBeLessThanOrEqual(COVER_BOX[3] + 1e-6);
-  }
-});
-
-test("clampView at pitch 40 keeps the whole card (far edge included) inside the box", () => {
-  const sizes = [
-    { width: 800, height: 600 },
-    { width: 1000, height: 560 },
-    { width: 390, height: 360 },
-  ];
-  for (const size of sizes)
-    for (const zoom of [0, 6, 7, 9, 12])
-      for (const [longitude, latitude] of [[-80, -30], [-70, -34], [-70, -43], [-74, -38], [-66, -38], [-70, -38.5]] as const) {
-        const out = clampView({ ...view, pitch: 40, zoom, longitude, latitude }, size);
-        expect(cardInsideBox(out, size), JSON.stringify({ size, zoom, longitude, latitude, out })).toBe(true);
-        expect(out.pitch).toBe(40);
-        expect(out.zoom).toBeLessThanOrEqual(MAX_ZOOM);
-      }
-});
-
-test("clampView at pitch 40 moves a view whose far edge leaves the box at the north", () => {
-  const size = { width: 800, height: 600 };
-  const v = { ...view, pitch: 40, zoom: 7, latitude: -34.5 };
-  expect(cardInsideBox(v, size)).toBe(false);
-  const out = clampView(v, size);
-  expect(out.latitude).toBeLessThan(v.latitude);
-  expect(cardInsideBox(out, size)).toBe(true);
+  const out = clampView({ ...view, pitch, bearing: 30, zoom: 12, longitude: -74, latitude: -43 }, size, insets);
+  expect(out.longitude).toBeCloseTo(-74, 8);
+  expect(out.latitude).toBeCloseTo(-43, 8);
+  expect(out.pitch).toBe(pitch);
+  expect(out.zoom).toBe(12);
 });

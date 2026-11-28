@@ -1,6 +1,6 @@
 import { WebMercatorViewport, type MapViewState } from "@deck.gl/core";
-import { toCanvasViewState } from "./mapCamera";
-import { fitView, FIT_MAX_ZOOM, resolveFocus } from "./MapCanvasFit";
+import { clampView, toCanvasViewState } from "./mapCamera";
+import { fitView, FIT_MAX_ZOOM, FIT_PADDING_PX, isComfortablyInView, resolveFocus } from "./MapCanvasFit";
 
 const size = { width: 800, height: 600 };
 const view: MapViewState = { longitude: -69.5, latitude: -38.5, zoom: 6, pitch: 40, bearing: 0 };
@@ -30,6 +30,50 @@ test("fitView caps the zoom for tiny boxes and rejects empty sizes or bad bounds
   expect(fitView(view, [-69.5, -38.5, -69.4999, -38.4999], size)!.zoom).toBe(FIT_MAX_ZOOM);
   expect(fitView(view, [-70, -39, -69, -38], { width: 0, height: 0 })).toBeNull();
   expect(fitView(view, [NaN, 0, 1, 1], size)).toBeNull();
+});
+
+test("rotated focus keeps all four corners inside the padded canvas viewport", () => {
+  const size = { width: 1440, height: 900 };
+  const insets = { right: 472, top: 68, bottom: 88 };
+  const bounds: [number, number, number, number] = [-70.4, -39, -69, -38];
+  const fitted = fitView({ ...view, bearing: 45 }, bounds, size, { insets })!;
+  expect(fitted.pitch).toBe(40);
+  expect(fitted.bearing).toBe(45);
+  const vp = new WebMercatorViewport({ ...toCanvasViewState(fitted, insets), ...size });
+  const [west, south, east, north] = bounds;
+  for (const corner of [[west, south], [west, north], [east, south], [east, north]]) {
+    const [x, y] = vp.project(corner);
+    expect(x).toBeGreaterThanOrEqual(FIT_PADDING_PX);
+    expect(x).toBeLessThanOrEqual(size.width - insets.right - FIT_PADDING_PX);
+    expect(y).toBeGreaterThanOrEqual(insets.top + FIT_PADDING_PX);
+    expect(y).toBeLessThanOrEqual(size.height - insets.bottom - FIT_PADDING_PX);
+  }
+  expect(isComfortablyInView(fitted, bounds, size, fitted.zoom, insets)).toBe(true);
+});
+
+test("final clamped focus stays framed at the southwest coverage corner", () => {
+  const size = { width: 1440, height: 900 };
+  const insets = { right: 472, top: 68, bottom: 88 };
+  const bounds: [number, number, number, number] = [-74, -43, -73, -42];
+  const target = resolveFocus(view, { bounds }, size, insets)!;
+  const final = clampView(target, size, insets);
+  const vp = new WebMercatorViewport({ ...toCanvasViewState(final, insets), ...size });
+  for (const corner of [[-74, -43], [-74, -42], [-73, -43], [-73, -42]]) {
+    const [x, y] = vp.project(corner);
+    expect(x).toBeGreaterThanOrEqual(FIT_PADDING_PX - 1);
+    expect(x).toBeLessThanOrEqual(size.width - insets.right - FIT_PADDING_PX + 1);
+    expect(y).toBeGreaterThanOrEqual(insets.top + FIT_PADDING_PX - 1);
+    expect(y).toBeLessThanOrEqual(size.height - insets.bottom - FIT_PADDING_PX + 1);
+  }
+});
+
+test("ifNeeded reframes a rotated box when a corner on the other diagonal clips", () => {
+  const size = { width: 1440, height: 900 };
+  const insets = { right: 472, top: 68, bottom: 88 };
+  const bounds: [number, number, number, number] = [-70.4, -39, -69, -38];
+  const diagonalVisible = { ...view, longitude: -69, latitude: -39, zoom: 7.35, bearing: 45 };
+  expect(isComfortablyInView(diagonalVisible, bounds, size, 7.35, insets)).toBe(false);
+  expect(resolveFocus(diagonalVisible, { bounds, ifNeeded: true }, size, insets)).not.toBeNull();
 });
 
 test("a tiny viewport does not break padding", () => {

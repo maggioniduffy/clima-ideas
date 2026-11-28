@@ -65,10 +65,17 @@ Chart data, `[fecha]`, `[Q]` and the hero numbers in the artboards are placehold
   `map-background`; invalid value → default. Test ids `map-bg-relief`, `map-bg-basemap`, `map-bg-both`.
 - **S11 Camera limits.** Covered area = the ERA5 box (34–43 °S, 74–66 °O, see `docs/architecture.md`, "Área del
   visor"). A pure, unit-tested `clampView(view, size, insets)` uses the unobscured map area after the right panel and
-  timeline insets. `minZoom` is the zoom at which the full box fits that area minus 0.4 zoom levels; while the box is
-  larger than the view its center stays clamped so the whole box remains visible, and at closer zooms no box edge enters
-  the free area. `maxZoom` is 12. The camera stays centered in the free area as panels resize or collapse and focus fits
-  bounds inside that area. Apply limits to every view change (drag, wheel, focus fly-to). The deck canvas fills the card
+  timeline insets. `minZoom` is the flat box-fit zoom for that area minus 0.4 zoom levels at any pitch or bearing.
+  At every zoom, pitch, and bearing, the four projected coverage corners stay in the free area whenever a center
+  can fit them there. Otherwise the projected coverage includes the free-area center. The ground point at that
+  center stays inside the covered box in either case. The clamp is idempotent and `maxZoom` is 12. Verify continuous
+  centering by splitting the worst 0.05-zoom intervals into 16 sub-steps: the largest sub-step moves the center by at
+  most 25% of the full step (a jump would keep ~100%).
+  The camera stays centered in the free area as panels resize or collapse. Focus framing and its visibility check
+  use all four corners on the pitched, rotated canvas with padding. After clamping, a fitted focus target within
+  coverage keeps its four corners inside the padded free area. At close zoom the camera center can reach the
+  coverage edges and outside terrain can occupy part of the canvas.
+  Apply limits to every view change (drag, wheel, focus fly-to). The deck canvas fills the card
   at every size (no letterbox, no gap at the rounded corners) and the card's background under the canvas is the basemap
   color, never the page.
 - **S12 Design doc.** `docs/design.md` (Spanish) rewritten to this design: reference artboards, token tables, type,
@@ -107,3 +114,11 @@ e2e never reaches the tile server: tile requests are routed to a fixture tile.
 - L6 (2026-11-28) User request: "I found 2 issues:
 1. when right panel open it hides the right side of the map, move the map or leave always the right panel open when the map moved, figure it out what's better
 2. allow a little more zoom out to see the whole region and aprreciate better the atmospheric rivers"
+- L7 (2026-11-28) The tilted camera now uses the S11 zoom floor. Panning clamps each footprint axis independently,
+  preserving ground coverage at closer zooms and letting users zoom out to see the covered region at the default pitch.
+- L8 (2026-11-28) Off-center wheel zoom now uses the tilted ground polygon to keep the coverage in view. Focus
+  lowers its initial flat-fit zoom when the actual tilted or rotated canvas would clip one of the four corners.
+- L9 (2026-11-28) Key S11 containment on the projected box's feasibility and verify the free-area center in deck.gl.
+  The matrix covers 36 canvas configurations and checks sub-step continuity (16 sub-steps, <= 25%) separately from absolute movement.
+- L10 (2026-11-28) Verify the final clamped focus frame (I7), including coverage edge and corner targets. Use the
+  live phone camera layout and seeded camera angles when exercising the invariants.
