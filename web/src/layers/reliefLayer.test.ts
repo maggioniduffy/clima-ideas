@@ -15,6 +15,7 @@ import {
   sampleIvt,
 } from "./reliefLayer";
 import { ivtColor } from "./arEvents";
+import { riverColor } from "./rivers";
 import { tokens } from "../theme/tokens";
 
 const buffer = (vals: number[]) => new Float32Array(vals).buffer;
@@ -206,4 +207,21 @@ test("buildReliefLayer accepts a color override (drape) in place of the slate co
   const attrs = (layer.props.data as unknown as { attributes: { getColor: { value: Uint8Array } } }).attributes;
   expect(attrs.getColor.value).toBe(colors);
   expect(r.colorCache.light).toBeUndefined();
+});
+
+test.each(["light", "dark"] as const)("river dots retain their geometry and give active IVT priority in %s", (theme) => {
+  const relief = parseRelief(grid(2, 1, () => 100));
+  const original = reliefColors(relief, theme);
+  const withRiver = { ...relief, riverMask: new Uint8Array([1, 0]), colorCache: {} };
+  const expectedRiver = [...riverColor(theme), 255];
+  const dots = reliefColors(withRiver, theme);
+  expect(Array.from(dots.slice(0, 4))).toEqual(expectedRiver);
+  expect(dots.slice(4)).toEqual(original.slice(4));
+
+  const sampler = buildDrapeSampler(relief, { nx: 1, ny: 1, lon_min: -70, lon_max: -70, lat_min: -38, lat_max: -38 });
+  const frames = new Float32Array([0, 500]);
+  expect(Array.from(drapeColors(withRiver, sampler, frames, 0, theme).slice(0, 4))).toEqual(expectedRiver);
+  const active = drapeColors(withRiver, sampler, frames, 1, theme);
+  expect(active).toEqual(drapeColors(relief, sampler, frames, 1, theme));
+  expect(buildReliefLayer("relief", withRiver, theme).props.pointSize).toBe(buildReliefLayer("relief", relief, theme).props.pointSize);
 });

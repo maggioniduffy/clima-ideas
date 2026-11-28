@@ -137,3 +137,27 @@ test.each(["light", "dark"] as const)("%s panel text keeps 4.5:1 contrast on its
 test("resting chrome uses the opaque surface and its border", () => {
   expect(block(".glass")).toEqual({ background: "var(--surface)", border: "1px solid var(--border)" });
 });
+
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const lab = (hex: string) => {
+  const [r, g, b] = rgb(hex).map((c) => c / 255).map((c) => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const [x, y, z] = [
+    (0.4124564 * r! + 0.3575761 * g! + 0.1804375 * b!) / 0.95047,
+    0.2126729 * r! + 0.7151522 * g! + 0.072175 * b!,
+    (0.0193339 * r! + 0.119192 * g! + 0.9503041 * b!) / 1.08883,
+  ].map((n) => n > 216 / 24389 ? Math.cbrt(n) : (24389 / 27 * n + 16) / 116);
+  return [116 * y! - 16, 500 * (x! - y!), 200 * (y! - z!)];
+};
+
+test.each(["light", "dark"] as const)("%s rivers have distinct and contrasting map colors", (theme) => {
+  const t = tokens[theme];
+  const river = t.river;
+  expect(river).toMatch(/^#[0-9A-F]{6}$/);
+  expect(block(`:root[data-theme="${theme}"]`)["--river"]).toBe(river);
+  for (const neutral of [t.bg, tokens.reliefRamp[theme][0]])
+    expect(contrast(river, neutral), neutral).toBeGreaterThanOrEqual(3);
+  const riverLab = lab(river);
+  for (const other of [...tokens.ivtRamp[theme], ...tokens.debrisRamp[theme], t.ctrl, t.text, t.accent, t.casing]) {
+    expect(Math.hypot(...lab(other).map((v, i) => v - riverLab[i]!)), other).toBeGreaterThanOrEqual(15);
+  }
+});

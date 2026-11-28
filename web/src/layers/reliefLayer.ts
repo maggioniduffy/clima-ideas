@@ -2,7 +2,8 @@ import { PointCloudLayer } from "@deck.gl/layers";
 import type { FrameGrid } from "../api/client";
 import type { Theme } from "../theme/themeStore";
 import { tokens } from "../theme/tokens";
-import { IVT_ALPHA_MAX, IVT_SCALE_MAX, ivtColor } from "./arEvents";
+import { riverColor } from "./rivers";
+import { IVT_ALPHA_LOW, IVT_ALPHA_MAX, IVT_SCALE_MAX, ivtColor } from "./arEvents";
 
 /** Binary layout of relief.bin: little-endian Float32 [lon, lat, elev_m] per point. */
 const STRIDE = 3;
@@ -21,6 +22,8 @@ const SHADE_MAX = 1.5;
 
 export interface ReliefData {
   length: number;
+  step: number;
+  riverMask?: Uint8Array;
   /** Interleaved lon, lat, z (m × exaggeration). */
   positions: Float32Array;
   /** Elevation in meters per point. */
@@ -74,7 +77,13 @@ export function reliefColors(relief: ReliefData, theme: Theme): Uint8Array {
   const colors = new Uint8Array(relief.length * 4);
   // 1 m quantization: the tint only changes slowly, so cache it per whole meter
   const tint = new Map<number, [number, number, number]>();
+  const river = riverColor(theme);
   for (let i = 0; i < relief.length; i++) {
+    if (relief.riverMask?.[i]) {
+      colors.set(river, i * 4);
+      colors[i * 4 + 3] = 255;
+      continue;
+    }
     const m = Math.round(relief.elevation[i]!);
     let c = tint.get(m);
     if (!c) tint.set(m, (c = reliefColor(m, theme)));
@@ -150,12 +159,12 @@ export function parseRelief(buffer: ArrayBuffer, step = RELIEF_STEP): ReliefData
     shade[o] = hillshade(dzdx, dzdy);
     o++;
   }
-  return { length: count, positions, elevation, shade, colorCache: {} };
+  return { length: count, step, positions, elevation, shade, colorCache: {} };
 }
 
 // --- IVT drape: relief colored by the IVT field (view "drape") ------------------------------------------------------
 
-/** Neutral relief base (0..1 per channel) where there is no river, per theme; multiplied by the shade gray. Dark is a
+/** Neutral relief base (0..1 per channel) below the IVT cutoff, per theme; multiplied by the shade gray. Dark is a
  * mid slate so terrain without a river does not glow against the dark UI. */
 export const DRAPE_NEUTRAL: Record<Theme, readonly [number, number, number]> = {
   light: [0.95, 0.95, 0.93],
@@ -256,8 +265,16 @@ export function drapeColors(
 ): Uint8Array {
   const lut = drapeLut(theme);
   const out = new Uint8Array(relief.length * 4);
-  for (let i = 0; i < relief.length; i++)
-    paintDrape(out, i * 4, sampleIvt(sampler, frames, frame, i), relief.shade[i]!, lut);
+  const river = riverColor(theme);
+  for (let i = 0; i < relief.length; i++) {
+    const ivt = sampleIvt(sampler, frames, frame, i);
+    if (relief.riverMask?.[i] && Math.round(ivt) <= IVT_ALPHA_LOW) {
+      out.set(river, i * 4);
+      out[i * 4 + 3] = 255;
+    } else {
+      paintDrape(out, i * 4, ivt, relief.shade[i]!, lut);
+    }
+  }
   return out;
 }
 

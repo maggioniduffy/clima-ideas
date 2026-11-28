@@ -11,7 +11,8 @@ import { useEnsoExtremes } from "../layers/useEnsoExtremes";
 import { useEnsoStats } from "../layers/useEnsoStats";
 import { basemapAvailable, buildBasemapLayer } from "../layers/basemapLayer";
 import { buildReliefLayer } from "../layers/reliefLayer";
-import { useReferenceLayers } from "../layers/referenceLayers";
+import { useRivers } from "../layers/rivers";
+import { buildRiverLineLayer, useReferenceLayers } from "../layers/referenceLayers";
 import { CONVECTION_LAYER_ID } from "../layers/convectionIdf";
 import { useConvectionIdf } from "../layers/useConvectionIdf";
 import { DEBRIS_LAYER_ID } from "../layers/debrisCatchments";
@@ -102,7 +103,8 @@ export function Shell() {
     };
   };
 
-  const s = useLayers();
+  const rivers = useRivers();
+  const s = useLayers(rivers);
   const eventsLayer = s.layers.find((l) => l.kind === "events");
   const eventsActive = !!eventsLayer && s.activeIds.has(eventsLayer.id);
   const enso = useEnsoStats(eventsLayer, eventsActive);
@@ -184,6 +186,7 @@ export function Shell() {
   const forecastActive = !!forecastLayer && s.activeIds.has(forecastLayer.id);
   const forecast = useForecastOutlook(forecastLayer, forecastActive);
   const refLayers = useReferenceLayers();
+  const riverLines = useMemo(() => buildRiverLineLayer(background, theme, rivers), [background, theme, rivers]);
   const arVisible = useMemo(
     () => visibleEvents(ar.events, arToggles, arSortKey, arTopOn, TOP_N, ratios),
     [ar.events, arToggles, arSortKey, arTopOn, ratios],
@@ -257,10 +260,12 @@ export function Shell() {
       <div className="shell-body" data-expanded={expanded ? "" : undefined}>
         <MapCanvas
           basemap={basemap}
+          hasRivers={!!rivers?.length}
           markers={conv.markers}
           focus={debris.focus}
           insets={mapInsets}
           layers={[
+            ...(riverLines ? [riverLines] : []),
             ...mapLayers.filter((l) => !isFlood(l)),
             ...ar.deckLayers,
             ...conv.deckLayers,
