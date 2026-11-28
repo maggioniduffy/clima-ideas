@@ -2,6 +2,7 @@ import DeckGL from "@deck.gl/react";
 import { FlyToInterpolator, MapView, WebMercatorViewport, type Layer, type MapViewState } from "@deck.gl/core";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BASEMAP_ATTRIBUTION_URL, OSM_COPYRIGHT_URL } from "../layers/basemapLayer";
+import { IGN_SOURCE_URL, NATURAL_EARTH_RIVERS_URL } from "../layers/rivers";
 import { es } from "../i18n/es";
 import { FIT_TRANSITION_MS, resolveFocus, type FocusRequest } from "./MapCanvasFit";
 import { clampView, fromCanvasViewState, PROVINCE_BOX, provinceFitZoom, toCanvasViewState, type Insets } from "./mapCamera";
@@ -40,6 +41,7 @@ const MAP_VIEW = new MapView({ repeat: false });
  */
 export function MapCanvas({
   basemap = null,
+  hasRivers = false,
   layers = [],
   markers = [],
   focus = null,
@@ -48,6 +50,7 @@ export function MapCanvas({
 }: {
   /** Raster basemap, drawn under `layers`; not listed in `data-deck-layers` (that lists data layers only). */
   basemap?: Layer | null;
+  hasRivers?: boolean;
   layers?: Layer[];
   markers?: MapMarker[];
   /** Frame a box: the map acts once per request object (see `FocusRequest`). Generic, usable by any layer. */
@@ -107,8 +110,11 @@ export function MapCanvas({
         : [];
     });
   }, [markers, canvasView, view, size]);
+  const drawnLayers = basemap ? [basemap, ...layers] : layers;
   return (
     <main ref={ref} className="shell-canvas" data-testid="map-canvas" data-deck-layers={layers.map((l) => l.id).join(",")}
+      data-layer-stack={drawnLayers.map((l) => l.id).join(",")}
+      data-view-pitch={view.pitch}
       data-hidden-layers={layers.filter((l) => l.props.visible === false).map((l) => l.id).join(",")}
       data-view-zoom={view.zoom.toFixed(2)}
       data-view-center={`${view.longitude.toFixed(4)},${view.latitude.toFixed(4)}`}
@@ -122,7 +128,7 @@ export function MapCanvas({
           setView(clampView(fromCanvasViewState(viewState as MapViewState, current.insets), current.size, current.insets));
         }}
         controller
-        layers={basemap ? [basemap, ...layers] : layers}
+        layers={drawnLayers}
         style={{ position: "absolute", left: "0", top: "0", width: "100%", height: "100%", background: "transparent" }}
       />
       {placed.map(({ m, x, y }) => (
@@ -141,11 +147,21 @@ export function MapCanvas({
         </div>
       ))}
       {children}
-      {basemap && <p className="map-attribution" data-testid="map-attribution" aria-label={es.map.attribution}>
-        {es.map.attributionPrefix}
-        <a href={OSM_COPYRIGHT_URL} target="_blank" rel="noreferrer">{es.map.attributionOsm}</a>
-        {es.map.attributionSep}
-        <a href={BASEMAP_ATTRIBUTION_URL} target="_blank" rel="noreferrer">{es.map.attributionCarto}</a>
+      {(basemap || hasRivers) && <p className="map-attribution" data-testid="map-attribution" aria-label={es.map.attribution}
+        style={hasRivers ? { boxSizing: "border-box", fontSize: "clamp(10px, 3vw, 13px)" } : undefined}>
+        {basemap && <>
+          {es.map.attributionPrefix}
+          <a href={OSM_COPYRIGHT_URL} target="_blank" rel="noreferrer">{es.map.attributionOsm}</a>
+          {es.map.attributionSep}
+          <a href={BASEMAP_ATTRIBUTION_URL} target="_blank" rel="noreferrer">{es.map.attributionCarto}</a>
+        </>}
+        {hasRivers && <span data-testid="river-attribution">
+          {basemap && " · "}
+          {es.map.attributionRivers}
+          <a href={IGN_SOURCE_URL} title={es.map.attributionIgnFull} aria-label={es.map.attributionIgnFull} target="_blank" rel="noreferrer">{es.map.attributionIgn}</a>
+          {" / "}
+          <a href={NATURAL_EARTH_RIVERS_URL} target="_blank" rel="noreferrer">{es.map.attributionNaturalEarth}</a>
+        </span>}
       </p>}
     </main>
   );

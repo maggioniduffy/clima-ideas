@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Layer } from "@deck.gl/core";
 import { fetchLayerBinary, fetchLayerData, fetchLayers, type LayerManifest, type PointFeature } from "../api/client";
 import { buildPointsLayer } from "./pointsLayer";
+import { buildRiverMask, type River } from "./rivers";
 import { useTheme } from "../theme/themeStore";
 import { buildReliefLayer, parseRelief, RELIEF_STEP, type ReliefData } from "./reliefLayer";
 
@@ -24,12 +25,19 @@ const binaryFile = (l: LayerManifest) => (l.kind === "points" ? l.files.find((f)
 export const isReliefLayer = (l: LayerManifest): boolean => !!binaryFile(l);
 
 /** Layer catalogue + activation + selection state for the viewer shell. */
-export function useLayers() {
+export function useLayers(rivers: readonly River[] | null = null) {
   const [layers, setLayers] = useState<LayerManifest[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [activeIds, setActiveIds] = useState<ReadonlySet<string>>(new Set());
   const [data, setData] = useState<Record<string, PointFeature[]>>({});
-  const [reliefs, setReliefs] = useState<Record<string, ReliefData>>({});
+  const [rawReliefs, setReliefs] = useState<Record<string, ReliefData>>({});
+  const reliefs = useMemo(() => {
+    if (!rivers?.length) return rawReliefs;
+    return Object.fromEntries(Object.entries(rawReliefs).map(([id, relief]) => [
+      id,
+      { ...relief, riverMask: buildRiverMask(relief, rivers), colorCache: {} },
+    ]));
+  }, [rivers, rawReliefs]);
   const theme = useTheme();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null);

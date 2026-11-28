@@ -17,6 +17,7 @@ export const tokens = {
     "on-inverse": "#F3F2EE",
     accent: "#F5CF4B",
     water: "#3A6E8F",
+    river: "#00607E",
     casing: "#1C1C1C",
     /** Glass panels over the map (rgba, so no contrast math: text sits on them via the backdrop) */
     "glass": "rgba(250,249,246,0.68)",
@@ -46,6 +47,7 @@ export const tokens = {
     "on-inverse": "#F1EFE8",
     accent: "#F5CF4B",
     water: "#7FA9C6",
+    river: "#75D8FF",
     casing: "#101114",
     "glass": "rgba(30,31,36,0.62)",
     "glass-line": "rgba(241,239,232,0.14)",

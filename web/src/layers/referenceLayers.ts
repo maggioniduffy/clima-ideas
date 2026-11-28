@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Layer } from "@deck.gl/core";
 import { PathLayer, ScatterplotLayer, TextLayer } from "@deck.gl/layers";
+import { reliefVisible, type MapBackgroundMode } from "../app/MapBackground";
+import { riverColor, type River } from "./rivers";
 import { es } from "../i18n/es";
 import { useTheme, type Theme } from "../theme/themeStore";
 import { tokens } from "../theme/tokens";
@@ -39,6 +41,21 @@ const hex = (h: string, alpha = 255): [number, number, number, number] => [
 
 // Drawn on top of the raster without depth test (all layers are flat at z = 0).
 const FLAT = { depthCompare: "always" } as const;
+
+export function buildRiverLineLayer(mode: MapBackgroundMode, theme: Theme, rivers: River[] | null) {
+  if (reliefVisible(mode) || !rivers?.length) return null;
+  return new PathLayer<River>({
+    id: "ref-rivers",
+    data: rivers,
+    getPath: (river) => river.path,
+    getWidth: (river) => [1, 1.55, 2.2][river.width - 1]!,
+    getColor: riverColor(theme),
+    widthUnits: "pixels",
+    capRounded: true,
+    jointRounded: true,
+    parameters: { ...FLAT, depthWriteEnabled: false },
+  });
+}
 
 interface Props {
   theme: Theme;

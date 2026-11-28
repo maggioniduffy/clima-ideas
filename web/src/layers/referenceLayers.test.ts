@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
-import { buildReferenceLayers, parseProvinceRing } from "./referenceLayers";
+import { buildReferenceLayers, buildRiverLineLayer, parseProvinceRing } from "./referenceLayers";
+import { buildRiverMask, riverColor } from "./rivers";
+import { parseRelief, reliefColors } from "./reliefLayer";
 
 const province = JSON.parse(readFileSync("public/geo/neuquen-province.geojson", "utf8"));
 
@@ -35,4 +37,17 @@ test.each(["light", "dark"] as const)("buildReferenceLayers (%s): province outli
   const ids = (p: typeof ring | null) => buildReferenceLayers({ theme, province: p }).map((l) => l.id);
   expect(ids(null)).toEqual(["ref-city", "ref-labels"]);
   expect(ids(ring)).toEqual(["ref-province-halo", "ref-province", "ref-city", "ref-labels"]);
+});
+
+test.each(["relief", "both", "basemap", "none"] as const)("rivers use the relief grid or lines in %s", (mode) => {
+  const relief = parseRelief(new Float32Array([-70, -39, 100]).buffer);
+  const rivers = [{ path: [[-71, -39], [-69, -39.001]] as [number, number][], width: 1 as const }];
+  relief.riverMask = buildRiverMask(relief, rivers);
+  const layer = buildRiverLineLayer(mode, "light", rivers);
+  if (mode === "relief" || mode === "both") {
+    expect(layer).toBeNull();
+    expect(Array.from(reliefColors(relief, "light").slice(0, 3))).toEqual(riverColor("light"));
+  } else {
+    expect(layer?.id).toBe("ref-rivers");
+  }
 });
