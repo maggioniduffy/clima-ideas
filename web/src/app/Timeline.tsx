@@ -1,7 +1,7 @@
 import { useMemo, type CSSProperties } from "react";
 import type { ArEvent } from "../api/client";
 import { es } from "../i18n/es";
-import { eventDomain, eventSpans, fractionOf, formatUtc, periodDomain } from "../layers/arEvents";
+import { eventDomain, eventSpans, fractionOf, formatUtc } from "../layers/arEvents";
 import { useTheme } from "../theme/themeStore";
 import type { ArEventsState } from "../layers/useArEvents";
 import type { ConvectionState } from "../layers/useConvectionIdf";
@@ -12,7 +12,7 @@ interface Props {
   events?: ArEvent[];
   /** Events drawn larger (the "top N" peaks). */
   peakIds?: ReadonlySet<string>;
-  period?: string;
+  domain?: [number, number] | null;
   selectedEventId?: string | null;
   onSelectEvent?: (id: string) => void;
   /** Replay state of the selected event; null when nothing is selected. */
@@ -39,8 +39,7 @@ function Icon({ d, stroke = false }: { d: string; stroke?: boolean }) {
 
 const pct = (f: number) => `${(f * 100).toFixed(3)}%`;
 
-export function Timeline({ events = [], peakIds, period, selectedEventId = null, onSelectEvent, replay = null, convection = null }: Props) {
-  const domain = useMemo(() => (period ? periodDomain(period) : null), [period]);
+export function Timeline({ events = [], peakIds, domain = null, selectedEventId = null, onSelectEvent, replay = null, convection = null }: Props) {
   const theme = useTheme();
   const spans = useMemo(() => (domain ? eventSpans(events, domain, theme) : []), [events, domain, theme]);
   const selected = replay?.selectedEvent ?? null;

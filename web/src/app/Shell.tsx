@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { es } from "../i18n/es";
-import type { IvtView } from "../layers/arEvents";
+import { periodDomain, type IvtView } from "../layers/arEvents";
 import type { FloodStationFeature } from "../api/client";
 import { buildFloodStationsLayer } from "../layers/floodStations";
 import { FLOOD_LAYER_ID, useFloodStation } from "../layers/useFloodStation";
@@ -53,6 +53,8 @@ import "./shell.css";
 const viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
 /** Same breakpoint as the narrow-screen rules in shell.css: everything stacks and there are no handles. */
 const NARROW_MAX_W = 800;
+/** Room beside the map point for the city name on narrow screens. */
+const CITY_LABEL_INSET = 64;
 /** Above this height the timeline is a tall card instead of a pill (a 999 px radius would swallow its content). */
 const TALL_TIMELINE = 200;
 
@@ -80,6 +82,7 @@ export function Shell() {
     if (!expanded) window.dispatchEvent(new Event("resize"));
   }, [expanded]);
   const collapsed = (panel: PanelId) => !narrow && sizes[panel] === 0;
+  const rightInset = collapsed("panels") ? 16 : sizes.panels + 32;
   const resize = (panel: PanelId) => (value: number) =>
     setPref((cur) => {
       const next = { ...cur, [panel]: clampSize(panel, value, clampAll(cur, vp), vp) };
@@ -215,9 +218,16 @@ export function Shell() {
     setArToggles((t) => revealEvent(t, pendingEvent));
     ar.select(pendingEvent.event_id);
   }
-  // Replay rows stack (storm replay, AR replay): the strip grows to hold them unless it is collapsed (0) or the window is narrow.
-  const timelineRows = { convection: convActive && conv.status === "ready", ar: !!ar.selectedEvent };
-  const timelineH = sizes.timeline === 0 ? 0 : Math.max(sizes.timeline, timelineMinFor(timelineRows));
+  const arDomain = useMemo(() => periodDomain(eventsLayer?.period ?? ""), [eventsLayer?.period]);
+  const timelineRows = { convection: convActive && conv.status === "ready", ar: !!arDomain && !!ar.selectedEvent };
+  const hasTimelineData = timelineRows.convection || (!!arDomain && (timelineRows.ar || (eventsActive && arVisible.filtered.length > 0)));
+  // Keep the preferred height for when tracks return, while reserving only one row for the empty message.
+  const timelineH = collapsed("timeline") ? 0 : hasTimelineData ? Math.max(sizes.timeline, timelineMinFor(timelineRows)) : 56;
+  const bottomInset = collapsed("timeline") ? 16 : timelineH + 32;
+  const mapInsets = useMemo(
+    () => ({ right: narrow ? CITY_LABEL_INSET : rightInset, bottom: narrow ? 0 : bottomInset, top: 68 }),
+    [narrow, rightInset, bottomInset],
+  );
   return (
     <div
       className="shell"
@@ -227,8 +237,8 @@ export function Shell() {
           "--panels-w": `${sizes.panels}px`,
           "--timeline-h": `${timelineH}px`,
           // free edges of the map area: the floating panels sit 16 px from the window and 16 px apart
-          "--right-inset": collapsed("panels") ? "16px" : `${sizes.panels + 32}px`,
-          "--bottom-inset": collapsed("timeline") ? "16px" : `${timelineH + 32}px`,
+          "--right-inset": `${rightInset}px`,
+          "--bottom-inset": `${bottomInset}px`,
           "--panels-handle-r": collapsed("panels") ? "0px" : `${sizes.panels + 16}px`,
           "--timeline-handle-b": collapsed("timeline") ? "0px" : `${timelineH + 10}px`,
         } as CSSProperties
@@ -249,6 +259,7 @@ export function Shell() {
           basemap={basemap}
           markers={conv.markers}
           focus={debris.focus}
+          insets={mapInsets}
           layers={[
             ...mapLayers.filter((l) => !isFlood(l)),
             ...ar.deckLayers,
@@ -276,31 +287,14 @@ export function Shell() {
         <PanelResizer className="panel-resizer panel-resizer-panels" orientation="vertical" dir={-1} {...resizer("panels")} />
         {/* Right column: layer list, inspector, detail card and event list stacked; it scrolls only as a fallback. */}
         <div className="shell-panels glass" data-testid="panels-slot" hidden={collapsed("panels")}>
-        <div className="panels-head">
           <Hero title={s.selectedLayer?.title ?? es.appTitle} stats={hero} source={hero.length > 0 && s.selectedLayer ? s.selectedLayer : null} />
-          <button
-            type="button"
-            className="panel-expand"
-            data-testid="panel-expand"
-            aria-label={expanded ? es.panel.collapse : es.panel.expand}
-            aria-expanded={expanded}
-            onClick={() => setExpanded((e) => !e)}
-          >
-            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-              {expanded ? (
-                <path d="M7 2v5H2M11 16v-5h5M7 7 2 2M11 11l5 5" />
-              ) : (
-                <path d="M2 7V2h5M16 11v5h-5M2 2l5 5M16 16l-5-5" />
-              )}
-            </svg>
-          </button>
-        </div>
-
           <Inspector
             layer={s.selectedLayer}
             features={s.selectedFeatures}
             selectedPointId={s.selectedPointId}
             onSelectPoint={s.selectPoint}
+            expanded={expanded}
+            onToggleExpanded={() => setExpanded((e) => !e)}
             event={{ selected: ar.selectedEvent, loadingFrames: ar.loadingFrames, reading: ar.reading, responses }}
           />
           <DetailCard
@@ -361,11 +355,11 @@ export function Shell() {
           )}
         </div>
         <PanelResizer className="panel-resizer panel-resizer-timeline" orientation="horizontal" dir={-1} {...resizer("timeline")} />
-        <div className="timeline-slot glass" data-testid="timeline-slot" data-tall={timelineH > TALL_TIMELINE ? "" : undefined} hidden={collapsed("timeline")}>
+        <div className="timeline-slot glass" data-testid="timeline-slot" data-empty={!hasTimelineData ? "true" : undefined} data-tall={timelineH > TALL_TIMELINE ? "" : undefined} hidden={collapsed("timeline")}>
           <Timeline
             events={eventsActive ? arVisible.filtered : []}
             peakIds={arVisible.peakIds}
-            period={eventsLayer?.period}
+            domain={arDomain}
             selectedEventId={ar.selectedEventId}
             onSelectEvent={selectEvent}
             replay={ar.selectedEvent ? ar : null}

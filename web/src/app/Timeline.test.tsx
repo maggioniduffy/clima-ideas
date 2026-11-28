@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import type { ArEvent } from "../api/client";
-import { ivtColor, rgbCss } from "../layers/arEvents";
+import { ivtColor, periodDomain, rgbCss } from "../layers/arEvents";
 import { getTheme } from "../theme/themeStore";
 import { es } from "../i18n/es";
 import type { ArEventsState } from "../layers/useArEvents";
@@ -15,19 +15,20 @@ const ev = (id: string, start: string, end: string, ivt: number): ArEvent => ({
   enso_phase: null,
 }); // fmt: skip
 
+const domain = periodDomain("2000-01-01/2000-01-03");
 const events = [
   ev("a", "2000-01-02T00:00:00Z", "2000-01-02T12:00:00Z", 0),
   ev("b", "2000-01-03T00:00:00Z", "2000-01-03T06:00:00Z", 800),
 ];
 
 test("shows the empty message without events", () => {
-  render(<Timeline period="2000-01-01/2000-01-03" />);
+  render(<Timeline domain={domain} />);
   expect(screen.getByText(es.timeline.empty)).toBeInTheDocument();
 });
 
 test("draws one colored mark per event and reports clicks", () => {
   const onSelectEvent = vi.fn();
-  render(<Timeline events={events} period="2000-01-01/2000-01-03" selectedEventId="b" onSelectEvent={onSelectEvent} />);
+  render(<Timeline events={events} domain={domain} selectedEventId="b" onSelectEvent={onSelectEvent} />);
   const a = screen.getByTestId("timeline-event-a");
   expect(a.style.left).toBe("33.333%");
   expect(a.style.background).toBe(rgbCss(ivtColor(0, getTheme())));
@@ -39,12 +40,12 @@ test("draws one colored mark per event and reports clicks", () => {
 });
 
 test("draws only the events it is given and enlarges the peak ones", () => {
-  const { rerender } = render(<Timeline events={events} period="2000-01-01/2000-01-03" peakIds={new Set(["b"])} />);
+  const { rerender } = render(<Timeline events={events} domain={domain} peakIds={new Set(["b"])} />);
   expect(screen.getByTestId("timeline-event-b")).toHaveAttribute("data-peak", "true");
   expect(screen.getByTestId("timeline-event-b")).toHaveClass("timeline-mark-peak");
   expect(screen.getByTestId("timeline-event-a")).not.toHaveAttribute("data-peak");
   expect(screen.getByTestId("timeline-event-a")).not.toHaveClass("timeline-mark-peak");
-  rerender(<Timeline events={[events[0]]} period="2000-01-01/2000-01-03" />);
+  rerender(<Timeline events={[events[0]]} domain={domain} />);
   expect(screen.queryByTestId("timeline-event-b")).toBeNull();
   expect(screen.getByTestId("timeline-event-a")).not.toHaveAttribute("data-peak");
 });
@@ -60,7 +61,7 @@ test("replay controls drive the callbacks and the cursor follows the replay time
     step: vi.fn(),
     seek: vi.fn(),
   } as unknown as ArEventsState;
-  render(<Timeline events={events} period="2000-01-01/2000-01-03" selectedEventId="b" replay={replay} />);
+  render(<Timeline events={events} domain={domain} selectedEventId="b" replay={replay} />);
   expect(screen.getByTestId("replay-controls")).toHaveAttribute("data-frame", "3");
   expect(screen.getByTestId("replay-time")).toHaveTextContent("2000-01-03 03:00 UTC");
   expect(screen.getByTestId("timeline-detail-cursor").style.left).toBe("50%");

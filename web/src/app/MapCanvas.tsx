@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BASEMAP_ATTRIBUTION_URL, OSM_COPYRIGHT_URL } from "../layers/basemapLayer";
 import { es } from "../i18n/es";
 import { FIT_TRANSITION_MS, resolveFocus, type FocusRequest } from "./MapCanvasFit";
-import { clampView } from "./mapCamera";
+import { clampView, fromCanvasViewState, PROVINCE_BOX, provinceFitZoom, toCanvasViewState, type Insets } from "./mapCamera";
 
 // Neuquén province; pitch leaves room for the 3D relief layer (F0.5).
 const INITIAL_VIEW_STATE: MapViewState = {
@@ -43,6 +43,7 @@ export function MapCanvas({
   layers = [],
   markers = [],
   focus = null,
+  insets = {},
   children,
 }: {
   /** Raster basemap, drawn under `layers`; not listed in `data-deck-layers` (that lists data layers only). */
@@ -51,6 +52,8 @@ export function MapCanvas({
   markers?: MapMarker[];
   /** Frame a box: the map acts once per request object (see `FocusRequest`). Generic, usable by any layer. */
   focus?: FocusRequest | null;
+  /** Occluded map edges; the camera stays centered in the remaining free area. */
+  insets?: Insets;
   children?: ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
@@ -65,18 +68,28 @@ export function MapCanvas({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  // Camera limits (S11): whatever the state holds, the card shows the clamped view; changes are clamped as they arrive.
-  const view = useMemo(() => clampView(rawView, size), [rawView, size]);
-  // Latest view and size are read inside the effect without making it re-run on every frame of a pan.
-  const live = useRef({ view, size });
+  // Opening view: once the card has a size, the province fills the free area (the floor leaves a margin to zoom out).
+  const opened = useRef(false);
   useEffect(() => {
-    live.current = { view, size };
+    if (opened.current || size.width < 1 || size.height < 1) return;
+    opened.current = true;
+    const [w, s, e, n] = PROVINCE_BOX;
+    setView((v) => ({ ...v, longitude: (w + e) / 2, latitude: (s + n) / 2, zoom: provinceFitZoom(size, insets) }));
+  }, [size, insets]);
+  // Camera limits (S11): whatever the state holds, the card shows the clamped view; changes are clamped as they arrive.
+  const view = useMemo(() => clampView(rawView, size, insets), [rawView, size, insets]);
+  const canvasView = useMemo(() => toCanvasViewState(view, insets), [view, insets]);
+  // Latest view and size are read inside the effect without making it re-run on every frame of a pan.
+  const live = useRef({ view, size, insets });
+  useEffect(() => {
+    live.current = { view, size, insets };
   });
   useEffect(() => {
     if (!focus) return;
-    const found = resolveFocus(live.current.view, focus, live.current.size);
+    const { view: currentView, size: currentSize, insets: currentInsets } = live.current;
+    const found = resolveFocus(currentView, focus, currentSize, currentInsets);
     if (!found) return;
-    const target = clampView(found, live.current.size);
+    const target = clampView(found, currentSize, currentInsets);
     const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     setView(
       reduce
@@ -86,24 +99,28 @@ export function MapCanvas({
   }, [focus]);
   const placed = useMemo(() => {
     if (!markers.length || size.width < 1 || size.height < 1) return [];
-    const vp = new WebMercatorViewport({ ...view, width: size.width, height: size.height });
+    const vp = new WebMercatorViewport({ ...canvasView, width: size.width, height: size.height });
     return markers.flatMap((m) => {
       const [x, y] = vp.project([m.lon, m.lat]);
       return Number.isFinite(x) && Number.isFinite(y) && x >= 0 && y >= 0 && x <= size.width && y <= size.height
         ? [{ m, x, y }]
         : [];
     });
-  }, [markers, view, size]);
+  }, [markers, canvasView, view, size]);
   return (
     <main ref={ref} className="shell-canvas" data-testid="map-canvas" data-deck-layers={layers.map((l) => l.id).join(",")}
       data-hidden-layers={layers.filter((l) => l.props.visible === false).map((l) => l.id).join(",")}
       data-view-zoom={view.zoom.toFixed(2)}
       data-view-center={`${view.longitude.toFixed(4)},${view.latitude.toFixed(4)}`}
+      data-view-insets={`${insets.right ?? 0},${insets.top ?? 0},${insets.bottom ?? 0}`}
     >
       <DeckGL
         views={MAP_VIEW}
-        viewState={view}
-        onViewStateChange={({ viewState }) => setView(clampView(viewState as MapViewState, live.current.size))}
+        viewState={canvasView}
+        onViewStateChange={({ viewState }) => {
+          const current = live.current;
+          setView(clampView(fromCanvasViewState(viewState as MapViewState, current.insets), current.size, current.insets));
+        }}
         controller
         layers={basemap ? [basemap, ...layers] : layers}
         style={{ position: "absolute", left: "0", top: "0", width: "100%", height: "100%", background: "transparent" }}
