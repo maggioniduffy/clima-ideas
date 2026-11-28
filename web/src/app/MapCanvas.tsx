@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BASEMAP_ATTRIBUTION_URL, OSM_COPYRIGHT_URL } from "../layers/basemapLayer";
 import { es } from "../i18n/es";
 import { FIT_TRANSITION_MS, resolveFocus, type FocusRequest } from "./MapCanvasFit";
-import { clampView, fromCanvasViewState, toCanvasViewState, type Insets } from "./mapCamera";
+import { clampView, fromCanvasViewState, PROVINCE_BOX, provinceFitZoom, toCanvasViewState, type Insets } from "./mapCamera";
 
 // Neuquén province; pitch leaves room for the 3D relief layer (F0.5).
 const INITIAL_VIEW_STATE: MapViewState = {
@@ -68,6 +68,14 @@ export function MapCanvas({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // Opening view: once the card has a size, the province fills the free area (the floor leaves a margin to zoom out).
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || size.width < 1 || size.height < 1) return;
+    opened.current = true;
+    const [w, s, e, n] = PROVINCE_BOX;
+    setView((v) => ({ ...v, longitude: (w + e) / 2, latitude: (s + n) / 2, zoom: provinceFitZoom(size, insets) }));
+  }, [size, insets]);
   // Camera limits (S11): whatever the state holds, the card shows the clamped view; changes are clamped as they arrive.
   const view = useMemo(() => clampView(rawView, size, insets), [rawView, size, insets]);
   const canvasView = useMemo(() => toCanvasViewState(view, insets), [view, insets]);

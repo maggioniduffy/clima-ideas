@@ -4,8 +4,8 @@ import type { Bounds, Size } from "./MapCanvasFit";
 /** Covered area: the ERA5 box (`era5.NEUQUEN_BOX`, 34–43 °S, 74–66 °O; docs/architecture.md, "Área del visor"). */
 export const COVER_BOX: Bounds = [-74, -43, -66, -34];
 export const MAX_ZOOM = 12;
-/** The map opens 0.4 zoom levels wider than the zoom at which the ERA5 box fits the free area. */
-export const MIN_ZOOM_MARGIN = 0.4;
+/** Context margin around the province at the minimum zoom, in zoom levels. */
+export const MIN_ZOOM_MARGIN = 0.5;
 const TILE = 512;
 
 export interface Insets {
@@ -46,9 +46,23 @@ export function fitZoom(size: Size, insets: Insets = {}): number {
   return Math.min(Math.log2(free.width / BOX_W), Math.log2(free.height / BOX_H));
 }
 
-/** Minimum user zoom: show the whole box with a small 0.4-level context margin. */
+/** Bounding box of `web/public/geo/neuquen-province.geojson` (Natural Earth). */
+export const PROVINCE_BOX: Bounds = [-71.956, -41.095, -68.01, -36.129];
+const PROV_W = worldX(PROVINCE_BOX[2]) - worldX(PROVINCE_BOX[0]);
+const PROV_H = worldY(PROVINCE_BOX[1]) - worldY(PROVINCE_BOX[3]);
+
+/** Zoom at which the province fits in the unobscured area. */
+export function provinceFitZoom(size: Size, insets: Insets = {}): number {
+  const free = freeSize(size, insets);
+  return Math.min(Math.log2(free.width / PROV_W), Math.log2(free.height / PROV_H));
+}
+
+/**
+ * Minimum user zoom: the province fits the free area with a `MIN_ZOOM_MARGIN` of context around it (the Andes and the
+ * Pacific side where atmospheric rivers arrive), never wider than the whole covered box.
+ */
 export function minZoom(size: Size, insets: Insets = {}): number {
-  return fitZoom(size, insets) - MIN_ZOOM_MARGIN;
+  return Math.max(provinceFitZoom(size, insets) - MIN_ZOOM_MARGIN, fitZoom(size, insets));
 }
 
 /** Convert a free-area-centered camera into deck.gl's full-card view. deck.gl supports vertical padding natively; the

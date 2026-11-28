@@ -16,7 +16,7 @@ test("basemap tiles come from the routed fixture and the attribution is always v
   await expect(page.getByTestId("map-canvas")).not.toHaveAttribute("data-deck-layers", /basemap/);
 });
 
-test("off-center wheel zoom on a phone keeps the covered region in view", async ({ page }) => {
+test("off-center wheel zoom on a phone stops at the floor with the camera centre inside the covered box", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const card = page.getByTestId("map-canvas");
@@ -34,14 +34,13 @@ test("off-center wheel zoom on a phone keeps the covered region in view", async 
   const [longitude, latitude] = (await card.getAttribute("data-view-center"))!.split(",").map(Number);
   const view = toCanvasViewState({ longitude, latitude, zoom: await zoomValue(), pitch: 40, bearing: 0 }, insets);
   const viewport = new WebMercatorViewport({ ...view, ...size });
+  // The free-area centre stays inside the covered box (the zoom anchor may move the province off-centre).
   const [west, south, east, north] = COVER_BOX;
-  for (const corner of [[west, south], [west, north], [east, south], [east, north]]) {
-    const [x, y] = viewport.project(corner);
-    expect(x).toBeGreaterThanOrEqual(-2);
-    expect(x).toBeLessThanOrEqual(size.width - insets.right + 2);
-    expect(y).toBeGreaterThanOrEqual(insets.top - 2);
-    expect(y).toBeLessThanOrEqual(size.height - insets.bottom + 2);
-  }
+  const [lon, lat] = viewport.unproject([(size.width - insets.right) / 2, insets.top + (size.height - insets.top - insets.bottom) / 2]);
+  expect(lon).toBeGreaterThanOrEqual(west - 1e-3);
+  expect(lon).toBeLessThanOrEqual(east + 1e-3);
+  expect(lat).toBeGreaterThanOrEqual(south - 1e-3);
+  expect(lat).toBeLessThanOrEqual(north + 1e-3);
 });
 
 test("background control: default Relieve, persists the choice and ignores invalid stored values", async ({ page }) => {
@@ -62,7 +61,7 @@ test("background control: default Relieve, persists the choice and ignores inval
   await expect(page.getByTestId("map-bg-basemap")).toHaveAttribute("aria-pressed", "true");
 });
 
-test("camera reaches the inset-aware zoom floor with the whole covered area in view", async ({ page }) => {
+test("camera reaches the inset-aware zoom floor with the whole province in view", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
   const card = page.getByTestId("map-canvas");
@@ -78,11 +77,12 @@ test("camera reaches the inset-aware zoom floor with the whole covered area in v
   const top = 68; // Desktop map inset above the free area.
   const freeWidth = box.width - right;
   const freeHeight = box.height - top - bottom;
-  const [west, south, east, north] = [-74, -43, -66, -34];
+  // Floor: the province bbox (web/public/geo/neuquen-province.geojson) fits the free area with a 0.5-level margin.
+  const [west, south, east, north] = [-71.956, -41.095, -68.01, -36.129];
   const mercator = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
-  const coverageWidth = (512 * (east - west)) / 360;
-  const coverageHeight = (512 * (mercator(north) - mercator(south))) / (2 * Math.PI);
-  const floor = Math.min(Math.log2(freeWidth / coverageWidth), Math.log2(freeHeight / coverageHeight)) - 0.4;
+  const provinceWidth = (512 * (east - west)) / 360;
+  const provinceHeight = (512 * (mercator(north) - mercator(south))) / (2 * Math.PI);
+  const floor = Math.min(Math.log2(freeWidth / provinceWidth), Math.log2(freeHeight / provinceHeight)) - 0.5;
 
   await page.mouse.move(box.x + freeWidth / 2, box.y + top + freeHeight / 2);
   for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 600);

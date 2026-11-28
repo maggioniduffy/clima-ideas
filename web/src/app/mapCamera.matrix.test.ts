@@ -43,6 +43,10 @@ const mercator = (latitude: number) => Math.log(Math.tan(Math.PI / 4 + radians(l
 const [west, south, east, north] = COVER_BOX;
 const coverageWidth = 512 * (east - west) / 360;
 const coverageHeight = 512 * (mercator(north) - mercator(south)) / (2 * Math.PI);
+// Province bbox (web/public/geo/neuquen-province.geojson); the floor fits it with a 0.5-level margin (S11).
+const [pWest, pSouth, pEast, pNorth] = [-71.956, -41.095, -68.01, -36.129];
+const provinceWidth = 512 * (pEast - pWest) / 360;
+const provinceHeight = 512 * (mercator(pNorth) - mercator(pSouth)) / (2 * Math.PI);
 const matrixName = (name: string) => `${name} [seed 0x${SEED.toString(16)}]`;
 
 const configurations: Configuration[] = layouts.flatMap(([name, width, height, right, top, bottom]) =>
@@ -56,7 +60,10 @@ const configurations: Configuration[] = layouts.flatMap(([name, width, height, r
       insets,
       screen: [0, top, width - right, height - bottom],
       view: { longitude: -69.5, latitude: -38.5, zoom: 6, pitch, bearing },
-      floor: fit - 0.4,
+      floor: Math.max(
+        Math.min(Math.log2((width - right) / provinceWidth), Math.log2((height - top - bottom) / provinceHeight)) - 0.5,
+        fit,
+      ),
       fit,
     };
   })),

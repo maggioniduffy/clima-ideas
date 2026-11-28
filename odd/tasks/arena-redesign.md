@@ -65,7 +65,8 @@ Chart data, `[fecha]`, `[Q]` and the hero numbers in the artboards are placehold
   `map-background`; invalid value → default. Test ids `map-bg-relief`, `map-bg-basemap`, `map-bg-both`.
 - **S11 Camera limits.** Covered area = the ERA5 box (34–43 °S, 74–66 °O, see `docs/architecture.md`, "Área del
   visor"). A pure, unit-tested `clampView(view, size, insets)` uses the unobscured map area after the right panel and
-  timeline insets. `minZoom` is the flat box-fit zoom for that area minus 0.4 zoom levels at any pitch or bearing.
+  timeline insets. `minZoom` is the zoom at which the province bbox (`PROVINCE_BOX`) fits that area minus 0.5 zoom levels, never below
+  the whole-box fit, at any pitch or bearing. The map opens with the province fitting the free area.
   At every zoom, pitch, and bearing, the four projected coverage corners stay in the free area whenever a center
   can fit them there. Otherwise the projected coverage includes the free-area center. The ground point at that
   center stays inside the covered box in either case. The clamp is idempotent and `maxZoom` is 12. Verify continuous
@@ -122,3 +123,5 @@ e2e never reaches the tile server: tile requests are routed to a fixture tile.
   The matrix covers 36 canvas configurations and checks sub-step continuity (16 sub-steps, <= 25%) separately from absolute movement.
 - L10 (2026-11-28) Verify the final clamped focus frame (I7), including coverage edge and corner targets. Use the
   live phone camera layout and seeded camera angles when exercising the invariants.
+- L11 (2026-11-28) User, on the whole-box floor (zoom ~5.2 at 1920x983): "this is too far away!!!!!!!!". Floor changed
+  to the province fit minus 0.5 (6.01 at 1920x983 with the panel open); the map opens at the province fit (6.51).
