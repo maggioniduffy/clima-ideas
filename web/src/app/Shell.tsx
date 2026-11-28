@@ -80,6 +80,7 @@ export function Shell() {
     if (!expanded) window.dispatchEvent(new Event("resize"));
   }, [expanded]);
   const collapsed = (panel: PanelId) => !narrow && sizes[panel] === 0;
+  const rightInset = collapsed("panels") ? 16 : sizes.panels + 32;
   const resize = (panel: PanelId) => (value: number) =>
     setPref((cur) => {
       const next = { ...cur, [panel]: clampSize(panel, value, clampAll(cur, vp), vp) };
@@ -218,6 +219,11 @@ export function Shell() {
   // Replay rows stack (storm replay, AR replay): the strip grows to hold them unless it is collapsed (0) or the window is narrow.
   const timelineRows = { convection: convActive && conv.status === "ready", ar: !!ar.selectedEvent };
   const timelineH = sizes.timeline === 0 ? 0 : Math.max(sizes.timeline, timelineMinFor(timelineRows));
+  const bottomInset = collapsed("timeline") ? 16 : timelineH + 32;
+  const mapInsets = useMemo(
+    () => ({ right: narrow ? 0 : rightInset, bottom: narrow ? 0 : bottomInset, top: narrow ? 64 : 68 }),
+    [narrow, rightInset, bottomInset],
+  );
   return (
     <div
       className="shell"
@@ -227,8 +233,8 @@ export function Shell() {
           "--panels-w": `${sizes.panels}px`,
           "--timeline-h": `${timelineH}px`,
           // free edges of the map area: the floating panels sit 16 px from the window and 16 px apart
-          "--right-inset": collapsed("panels") ? "16px" : `${sizes.panels + 32}px`,
-          "--bottom-inset": collapsed("timeline") ? "16px" : `${timelineH + 32}px`,
+          "--right-inset": `${rightInset}px`,
+          "--bottom-inset": `${bottomInset}px`,
           "--panels-handle-r": collapsed("panels") ? "0px" : `${sizes.panels + 16}px`,
           "--timeline-handle-b": collapsed("timeline") ? "0px" : `${timelineH + 10}px`,
         } as CSSProperties
@@ -249,6 +255,7 @@ export function Shell() {
           basemap={basemap}
           markers={conv.markers}
           focus={debris.focus}
+          insets={mapInsets}
           layers={[
             ...mapLayers.filter((l) => !isFlood(l)),
             ...ar.deckLayers,

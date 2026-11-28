@@ -64,11 +64,13 @@ Chart data, `[fecha]`, `[Q]` and the hero numbers in the artboards are placehold
   so roads, towns and labels read through (start at 0.55, tune by screenshot). Persists in `localStorage`
   `map-background`; invalid value → default. Test ids `map-bg-relief`, `map-bg-basemap`, `map-bg-both`.
 - **S11 Camera limits.** Covered area = the ERA5 box (34–43 °S, 74–66 °O, see `docs/architecture.md`, "Área del
-  visor"). A pure, unit-tested `clampView(view, size)`:
-  `minZoom` is the zoom at which the box *covers* the card (not fits), recomputed on resize; the center is clamped so
-  that at pitch 0 no box edge enters the card; `maxZoom` 12. Applied to every view change (drag, wheel, focus fly-to).
-  The deck canvas fills the card at every size (no letterbox, no gap at the rounded corners) and the card's
-  background under the canvas is the basemap color, never the page.
+  visor"). A pure, unit-tested `clampView(view, size, insets)` uses the unobscured map area after the right panel and
+  timeline insets. `minZoom` is the zoom at which the full box fits that area minus 0.4 zoom levels; while the box is
+  larger than the view its center stays clamped so the whole box remains visible, and at closer zooms no box edge enters
+  the free area. `maxZoom` is 12. The camera stays centered in the free area as panels resize or collapse and focus fits
+  bounds inside that area. Apply limits to every view change (drag, wheel, focus fly-to). The deck canvas fills the card
+  at every size (no letterbox, no gap at the rounded corners) and the card's background under the canvas is the basemap
+  color, never the page.
 - **S12 Design doc.** `docs/design.md` (Spanish) rewritten to this design: reference artboards, token tables, type,
   surfaces, controls, layout, basemap and camera rules. The rule "sin etiquetas ni descripciones secundarias" becomes:
   one short caption per big number and the "Experimental" tag are allowed; no other badges. The forecast rules of
@@ -102,3 +104,6 @@ e2e never reaches the tile server: tile requests are routed to a fixture tile.
   card). Verified: unit 358, typecheck and lint clean, e2e 33 pass; screenshots 1440 light/dark and 390 light reviewed.
   Open: CARTO terms "sin verificar"; relief opacity 0.55 untuned against real tiles (e2e uses a blank fixture tile);
   clampView not tested with non-zero bearing; the card column scrolls with the events card at 1440×900.
+- L6 (2026-11-28) User request: "I found 2 issues:
+1. when right panel open it hides the right side of the map, move the map or leave always the right panel open when the map moved, figure it out what's better
+2. allow a little more zoom out to see the whole region and aprreciate better the atmospheric rivers"
