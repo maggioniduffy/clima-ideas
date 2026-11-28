@@ -1,4 +1,4 @@
-import { expect, test, openLayerMenu } from "./fixtures/test";
+import { expect, test, openLayerMenu, setLayer } from "./fixtures/test";
 
 const regions = ["topbar", "menu-toggle", "map-canvas", "inspector", "timeline"];
 
@@ -83,14 +83,14 @@ test("desktop layout at 1440x900: the map fills the window; the panels and the t
   expect(Math.abs(timeline.x - 16)).toBeLessThanOrEqual(1);
   expect(Math.abs(timeline.y + timeline.height - (900 - 16))).toBeLessThanOrEqual(1);
   expect(timeline.x + timeline.width).toBeLessThanOrEqual(panels.x - 15); // 16 px gap between timeline and panel
-  // glass: translucent background with a blur
-  const glass = await page.getByTestId("panels-slot").evaluate((el) => {
+  // The panel surface keeps its edge and corner radius.
+  const panelStyle = await page.getByTestId("panels-slot").evaluate((el) => {
     const c = getComputedStyle(el);
     return { bg: c.backgroundColor, blur: c.backdropFilter, radius: c.borderTopLeftRadius };
   });
-  expect(glass.bg).toMatch(/rgba\(/);
-  expect(glass.blur).toContain("blur");
-  expect(glass.radius).toBe("24px");
+  expect(panelStyle.bg).toBe("rgb(251, 250, 247)");
+  expect(panelStyle.blur).toBe("none");
+  expect(panelStyle.radius).toBe("24px");
   // the inspector lives in the right column
   for (const id of ["inspector"]) {
     const b = (await page.getByTestId(id).boundingBox())!;
@@ -194,6 +194,27 @@ test("a maximized timeline at 900 px high does not make the page scroll", async 
   await page.goto("/");
   await page.evaluate(() => localStorage.setItem("panel-sizes", JSON.stringify({ panels: 440, timeline: 420 })));
   await page.reload();
-  await expect(page.getByTestId("timeline")).toBeVisible();
+  await setLayer(page, "ar-events");
+  await expect(page.getByTestId("timeline-track")).toBeVisible();
+  expect((await page.getByTestId("timeline-slot").boundingBox())!.height).toBe(420);
   expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+});
+
+test("the transparent expand button sits near the card corner and stays clickable on phones", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await setLayer(page, "convection-idf");
+  const inspector = page.getByTestId("inspector");
+  const button = inspector.getByTestId("panel-expand");
+  await expect(button).toHaveCSS("background-color", "rgba(0, 0, 0, 0)", { timeout: 800 });
+  const card = (await inspector.boundingBox())!;
+  const control = (await button.boundingBox())!;
+  expect(control.width).toBe(44);
+  expect(control.height).toBe(44);
+  expect(control.y - card.y).toBeLessThanOrEqual(8);
+  expect(card.x + card.width - control.x - control.width).toBeLessThanOrEqual(8);
+  await button.press("Enter");
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
 });

@@ -21,6 +21,23 @@ test("empty state without a layer", () => {
   expect(screen.getByText(es.inspector.empty)).toBeInTheDocument();
 });
 
+test("the expand control is beside the selected layer title inside the card", () => {
+  const onToggleExpanded = vi.fn();
+  const props = { layer, features: [], selectedPointId: null, onSelectPoint: vi.fn(), onToggleExpanded };
+  const { rerender } = render(<Inspector {...props} expanded={false} />);
+  const button = screen.getByRole("button", { name: es.panel.expand });
+  expect(button).toHaveAttribute("data-testid", "panel-expand");
+  expect(button).toHaveAttribute("aria-expanded", "false");
+  expect(button.parentElement).toBe(screen.getByRole("heading", { name: layer.title }).parentElement);
+  expect(screen.getByTestId("inspector")).toContainElement(button);
+  button.focus();
+  expect(button).toHaveFocus();
+  fireEvent.click(button);
+  expect(onToggleExpanded).toHaveBeenCalledOnce();
+  rerender(<Inspector {...props} expanded />);
+  expect(screen.getByRole("button", { name: es.panel.collapse })).toHaveAttribute("aria-expanded", "true");
+});
+
 test("shows manifest source and period for the selected layer", () => {
   render(<Inspector layer={layer} features={[]} selectedPointId={null} onSelectPoint={vi.fn()} />);
   expect(screen.getByTestId("inspector-source")).toHaveTextContent("Fuente X");

@@ -1,5 +1,4 @@
-/* Visor sin barra: the map fills the window; the menu, the right panel, the timeline and the map controls float over it as
-   glass panels (.glass in tokens.css), 16 px from the window edges. */
+/* Visor sin barra: the map fills the window; panels use an opaque neutral surface, 16 px from the window edges. */
 .shell {
   box-sizing: border-box;
   position: relative; overflow: hidden;
@@ -8,6 +7,8 @@
   background: var(--bg);
   color: var(--text);
   --radius-sub: 12px;
+  --overlay-inset: 16px;
+  --topbar-height: 52px;
   --right-inset: calc(var(--panels-w, 440px) + 32px);
   --bottom-inset: calc(var(--timeline-h, 148px) + 32px);
   --panels-handle-r: calc(var(--panels-w, 440px) + 16px);
@@ -15,13 +16,13 @@
 }
 .shell [hidden] { display: none !important; }
 
-/* Inner cards on the glass panel: lighter than a surface, a well with a hairline */
+/* Inner cards on the panel use a recessed surface and a quiet edge. */
 .card { box-sizing: border-box; background-color: var(--well); border: 1px solid var(--rule); border-radius: 16px; padding: 12px; }
 
-/* Menu: glass bar top-left (button + wordmark, divider, active layer pill, theme button) and its dropdown */
-.shell-topbar { position: absolute; z-index: 10; top: 16px; left: 16px; max-width: calc(100% - 32px); }
+/* Menu: top-left bar and its dropdown. */
+.shell-topbar { position: absolute; z-index: 10; top: var(--overlay-inset); left: var(--overlay-inset); max-width: calc(100% - 2 * var(--overlay-inset)); }
 .topbar-bar {
-  box-sizing: border-box; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 6px 0 6px; border-radius: 16px;
+  box-sizing: border-box; display: flex; align-items: center; gap: 10px; height: var(--topbar-height); padding: 0 6px 0 6px; border-radius: 16px;
 }
 .menu-toggle {
   display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border: 0; border-radius: 12px;
@@ -55,9 +56,9 @@
 }
 .layer-menu-foot a { color: var(--text); text-decoration: underline; }
 
-/* Panel header: hero numbers on the left, the expand button on the right */
-.panels-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); min-height: 44px; }
-.hero { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; min-height: 44px; }
+/* The page heading is visually hidden. Only visible stats take up space above the inspector. */
+.hero { min-width: 0; }
+.hero:not(:has(.hero-stats)) { position: absolute; }
 .hero-stats { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .hero-numbers { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); }
 .hero-numbers li { display: flex; flex-direction: column; gap: 2px; }
@@ -83,6 +84,7 @@
 .timeline-slot { height: var(--timeline-h, 148px); display: flex; flex-direction: column; }
 .shell-timeline { flex: 1; min-height: 0; overflow: auto; }
 .shell-inspector { min-width: 0; }
+.inspector-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .detail-card { min-width: 0; flex: 1 0 auto; }
 .event-card { min-width: 0; display: flex; flex-direction: column; flex: 1 0 280px; max-height: 420px; }
 
@@ -186,18 +188,18 @@
 .ar-label { flex: 1; min-width: 0; text-transform: capitalize; }
 .ar-count { color: var(--text-muted); font-size: 13px; }
 
-/* Timeline: a glass strip. Label, then 44 px round prev / play (on --ctrl, accent glyph) / next, a 6 px track on --well
-   with --accent progress, the mono time, and the event track underneath. Above 200 px high it is a card (data-tall). */
+/* Timeline: a quiet surface with replay controls and tabular readouts. Above 200 px high it is a card (data-tall). */
 .timeline-slot {
-  box-sizing: border-box; border-radius: 20px; padding: 10px 20px; justify-content: center;
+  box-sizing: border-box; border-radius: 20px; padding: 8px 20px; justify-content: center;
 }
 .timeline-slot[data-tall] { padding: 14px 20px; }
 .shell-timeline { display: flex; flex-direction: row; align-items: stretch; gap: var(--space-5); }
 .timeline-label { flex: none; align-self: center; font-size: 13px; color: var(--text-muted); }
-.timeline-body { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--space-3); }
+.timeline-body { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: safe center; gap: var(--space-3); }
 /* Replays never share a row: each (storm replay, AR replay + events) is its own row with its own controls and track, and rows do not shrink. */
 .timeline-row { flex: none; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .shell-timeline > .empty { margin: 0; }
+.timeline-slot[data-empty] .shell-timeline { align-items: center; justify-content: center; }
 .replay-controls { display: flex; align-items: center; gap: var(--space-2); }
 .replay-controls button {
   flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
@@ -224,7 +226,7 @@
   width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 2px solid var(--casing); box-sizing: border-box;
 }
 .replay-controls input[type="range"]:disabled { opacity: 0.5; cursor: default; }
-.replay-time { min-width: 150px; text-align: right; font-size: 13px; color: var(--text-muted); }
+.replay-time { min-width: 150px; text-align: right; font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
 .timeline-track, .timeline-detail { position: relative; background: var(--well); border-radius: var(--radius-pill); }
 .timeline-track { height: 32px; }
@@ -251,13 +253,9 @@
   left: 16px; bottom: var(--bottom-inset); width: 260px; max-width: calc(100% - 32px);
   max-height: calc(100% - var(--bottom-inset) - 84px); overflow: hidden; justify-content: flex-end;
 }
-.map-clocks { top: 16px; right: var(--right-inset); align-items: flex-end; }
+.map-clocks { top: calc(var(--overlay-inset) + var(--topbar-height) + 8px); right: var(--right-inset); align-items: flex-end; }
 .map-legends:empty, .map-clocks:empty { display: none; }
-.map-legend, .map-clock, .map-attribution {
-  background: var(--glass); border: 1px solid var(--glass-line);
-  -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 12px 40px var(--glass-shadow);
-}
+.map-legend, .map-clock, .map-attribution { background: var(--surface); border: 1px solid var(--border); }
 .map-legend {
   flex: none; box-sizing: border-box; padding: var(--space-2) var(--space-3); font-size: 13px; line-height: 1.3;
   color: var(--text); border-radius: 14px;
@@ -268,11 +266,11 @@
   margin-bottom: var(--space-2); pointer-events: auto;
 }
 .map-legend-views button { flex: 1; padding: 0 var(--space-2); }
-.map-legend-levels { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.map-legend-levels { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; }
 .map-legend-levels li { display: flex; align-items: center; gap: var(--space-2); }
 .map-legend-line { display: inline-block; width: 28px; border-radius: 1px; }
 .map-legend-bar { height: 10px; border-radius: 2px; }
-.map-legend-ticks { position: relative; height: 16px; margin-top: 2px; color: var(--text-muted); }
+.map-legend-ticks { position: relative; height: 16px; margin-top: 2px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .map-legend-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .map-legend-ticks span:first-child { transform: none; }
 .map-legend-ticks span:last-child { transform: translateX(-100%); }
@@ -338,9 +336,7 @@
    The menu keeps floating top-left over the map; there are no drag handles. */
 @media (max-width: 800px) {
   .shell { height: auto; min-height: 100vh; overflow: visible; display: flex; flex-direction: column; }
-  .shell-topbar { top: 12px; left: 12px; max-width: calc(100% - 24px); }
   .topbar-active { max-width: 120px; }
-  .layer-menu { max-width: calc(100vw - 24px); }
   .panel-resizer { display: none; }
   .shell-body, .shell-body[data-expanded] { position: static; display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: 12px; }
   .shell-body > .shell-canvas { position: relative; inset: auto; flex: none; height: 60vh; min-height: 360px; }
@@ -351,17 +347,27 @@
   .event-card { flex: none; max-height: none; }
   .event-list { overflow: visible; }
   .timeline-slot, .timeline-slot[data-tall] { height: auto; padding: 14px; }
+  .shell-body > .timeline-slot[data-empty] { height: var(--timeline-h); }
   .shell-timeline { flex-direction: column; align-items: stretch; gap: var(--space-2); }
   .replay-time { min-width: 0; }
-  /* the legend sits above the attribution line and under the background control, never over them */
-  .map-legends { width: 200px; left: var(--space-2); bottom: 34px; max-height: calc(100% - 140px); }
+  /* Keep the legend above the background selector and scroll multiple legends within the map. */
+  .map-legends {
+    width: 216px; left: var(--overlay-inset); bottom: 92px;
+    max-height: calc(100% - 92px - 176px); overflow-y: auto;
+    justify-content: safe flex-end; pointer-events: auto;
+  }
   .map-legend { padding: 6px 8px; }
+  .map-legend-ticks { font-size: 11px; }
   .map-clock { padding: 6px 10px; }
   .map-clock-time { font-size: 15px; }
   .shell .map-bg-btn { padding: 0 10px; }
-  .map-attribution { right: var(--space-2); bottom: 4px; }
-  .map-clocks { top: 76px; right: var(--space-2); } /* under the menu bar and the background control, never beside them */
-  .map-bg { right: var(--space-2); bottom: 34px; }
+  .map-clocks { right: var(--overlay-inset); max-width: calc(100% - 2 * var(--overlay-inset)); }
+}
+
+@media (min-width: 801px) and (max-width: 1100px) {
+  .replay-controls { flex-wrap: wrap; }
+  .replay-controls input[type="range"] { min-width: 44px; }
+  .replay-controls .replay-time { max-width: 100%; overflow-wrap: anywhere; }
 }
 
 
@@ -378,7 +384,7 @@
   display: block; box-sizing: border-box; width: 100%; max-width: 100%; height: auto; overflow: hidden; padding: var(--space-2);
   background: var(--chart-surface); border: 0; border-radius: var(--radius-sub);
 }
-.flood-tick, .flood-axis { font-family: var(--font-mono); font-size: 13px; fill: var(--text-muted); }
+.flood-tick, .flood-axis { font-size: 13px; font-variant-numeric: tabular-nums; fill: var(--text-muted); }
 .flood-grid { stroke: var(--border); stroke-width: 1; }
 .flood-curve, .flood-series { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-linejoin: round; }
 .flood-series { stroke-width: 0.75; }
@@ -397,7 +403,7 @@
 .enso-metrics { margin-bottom: var(--space-2); }
 .enso-chart { max-width: 480px; }
 .enso-grid { stroke: var(--border); stroke-width: 1; }
-.enso-tick { font-family: var(--font-mono); font-size: 13px; fill: var(--text-muted); }
+.enso-tick { font-size: 13px; font-variant-numeric: tabular-nums; fill: var(--text-muted); }
 .enso-axis { font-size: 13px; fill: var(--text); }
 .enso-mean { stroke: var(--text); stroke-width: 2.5; }
 .enso-dot { stroke: var(--casing); stroke-width: 1; fill-opacity: 0.9; }
@@ -474,23 +480,34 @@
 .conv-notes[open] summary { margin-bottom: var(--space-1); }
 .conv-notes .conv-note + .conv-note { margin-top: var(--space-1); }
 
-/* Storm replay in the bottom strip: controls and readout on the left, the cumulative chart filling the rest */
-.conv-replay { flex: none; height: 120px; min-height: 0; display: flex; gap: var(--space-4); align-items: stretch; }
+/* Storm replay controls and chart share a row, with the measurements across the full width below. */
+.conv-replay {
+  flex: none; min-height: 120px; display: grid; gap: var(--space-1) var(--space-4);
+  grid-template-columns: minmax(min(100%, 220px), 45%) minmax(0, 1fr);
+  grid-template-rows: minmax(90px, 1fr) auto;
+}
+.shell-timeline > .conv-replay { width: 100%; }
 .conv-replay h4 { margin: 0; font-size: 14px; font-weight: 400; }
-.conv-replay-side { flex: none; width: min(620px, 45%); display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.conv-replay-side .rain-controls { flex-wrap: wrap; }
-.conv-replay-side .rain-controls .replay-time { flex: none; flex-basis: auto; min-width: 150px; text-align: right; }
-.conv-replay-side .rain-controls button { width: 44px; height: 44px; }
-.conv-replay-side .conv-readout { display: grid; grid-template-columns: 1fr auto 1fr auto; column-gap: var(--space-2); align-items: baseline; font-size: 13px; }
-.conv-replay-side .conv-readout dt, .conv-replay-side .conv-readout dd { min-height: 22px; }
-.conv-replay-chart { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; }
-.conv-replay-plot { flex: 1; min-height: 0; overflow: hidden; }
-.conv-replay-plot .flood-chart { height: 100%; padding: 0; }
+.conv-replay-side { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.conv-replay-side .rain-controls { row-gap: var(--space-1); }
+.conv-replay-side .rain-controls .replay-time { flex: 0 1 auto; min-width: 0; text-align: right; }
+@media (min-width: 801px) and (max-width: 1100px) {
+  .conv-replay-side .rain-controls input[type="range"] { min-width: 44px; }
+  .conv-replay-side .rain-controls .replay-time { flex-basis: 100%; text-align: left; }
+}
+.conv-replay .conv-readout {
+  grid-area: 2 / 1 / 3 / -1; grid-template-columns: minmax(0, 1fr) fit-content(22%) minmax(0, 1fr) fit-content(22%);
+  gap: var(--space-1) var(--space-2); align-items: start; font-size: 13px; line-height: 1.25;
+}
+.conv-replay .conv-readout dt, .conv-replay .conv-readout dd { display: block; min-height: 0; overflow-wrap: anywhere; }
+.conv-replay-chart { grid-area: 1 / 2; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.conv-replay-plot { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+.conv-replay-plot .flood-chart { position: absolute; inset: 0; height: 100%; padding: 0; }
 .conv-replay-head { display: flex; align-items: baseline; gap: var(--space-3); min-width: 0; }
 .conv-replay-head .conv-note { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 800px) {
-  .conv-replay { flex-direction: column; height: auto; }
-  .conv-replay-side { width: auto; }
+  .conv-replay { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); }
+  .conv-replay .conv-readout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .conv-replay-plot { height: 180px; flex: none; }
 }
 
@@ -531,7 +548,7 @@
 }
 .debris-table tbody tr:last-child td, .debris-table tbody tr:last-child th, .enso-table tbody tr:last-child td, .enso-table tbody tr:last-child th { border-bottom: 0; }
 .debris-table tbody th { text-align: left; white-space: nowrap; }
-.debris-table td.num, .debris-table th.num, .enso-table td.num, .enso-table th.num { font-family: var(--font-mono); }
+.debris-table td.num, .debris-table th.num, .enso-table td.num, .enso-table th.num { font-variant-numeric: tabular-nums; }
 .debris-toggle { display: flex; align-items: flex-start; gap: var(--space-2); font-size: 13px; line-height: 1.3; cursor: pointer; }
 .debris-toggle input { margin-top: 2px; }
 .debris-warn { padding: var(--space-3) var(--space-4); border-radius: var(--radius-sub); background: var(--well); }
@@ -583,10 +600,11 @@ h4 .fc-sub { display: inline; }
 .fc-states dt, .fc-states dd { min-height: 0; justify-content: flex-start; text-align: left; }
 .fc-inputs ul { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.35; }
 
-/* Panel header (hero numbers + the expand / collapse button); expanded, the column spreads over the map area */
+/* The inspector title carries the control that expands the panel across the map. */
 .panel-expand {
   width: 44px; height: 44px; border-radius: var(--radius-pill); border: 0; flex: none;
-  background: var(--well); color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  align-self: flex-start; margin: -8px -8px -4px 0;
+  background: transparent; color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
 }
 .panel-expand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .shell-body[data-expanded] > .shell-panels { left: 16px; width: auto; bottom: var(--bottom-inset); z-index: 6; }
@@ -595,6 +613,7 @@ h4 .fc-sub { display: inline; }
 .shell-body[data-expanded] .fc-table th:nth-child(6), .shell-body[data-expanded] .fc-table td:nth-child(6) { min-width: 210px; }
 .shell-body[data-expanded] .hind-table-wrap { overflow-x: auto; }
 @media (max-width: 800px) {
+  .shell-body[data-expanded] { padding-top: calc(var(--overlay-inset) + var(--topbar-height) + var(--space-3)); }
   .shell-body[data-expanded] > .shell-canvas { display: none; }
   .shell-body[data-expanded] > .shell-panels { left: auto; }
   .shell-body[data-expanded] .fc-table { min-width: 0; }
@@ -623,7 +642,7 @@ h4 .fc-sub { display: inline; }
   font-size: 13px; line-height: 1.3; color: var(--text); padding: 1px 8px; border-radius: 999px;
 }
 .map-attribution a { color: inherit; }
-/* Background control: glass, above the timeline and left of the right panel */
+/* Background selector above the timeline and left of the right panel. */
 .map-bg {
   position: absolute; z-index: 1; right: var(--right-inset); bottom: calc(var(--bottom-inset) + 16px); display: flex; gap: 2px; padding: 3px;
   border-radius: 14px; box-sizing: border-box;
@@ -634,5 +653,11 @@ h4 .fc-sub { display: inline; }
 }
 .map-bg-btn[aria-pressed="true"] { background: var(--ctrl); color: var(--on-ctrl); }
 .map-bg-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 800px) {
+  .map-attribution { right: var(--overlay-inset); bottom: var(--overlay-inset); }
+  .map-bg { right: var(--overlay-inset); bottom: 44px; }
+  .map-attribution, .map-bg { max-width: calc(100% - 2 * var(--overlay-inset)); }
+}
+
 
 /* The forecast / model card (data-tone="inverse") follows the theme like every other card: no dark look in light. */

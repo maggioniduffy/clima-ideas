@@ -11,20 +11,40 @@ interface Props {
   features: PointFeature[];
   selectedPointId: string | null;
   onSelectPoint: (id: string) => void;
+  expanded?: boolean;
+  onToggleExpanded?: () => void;
   /** Selected AR event and the IVT cell under the cursor (kind "events" layers). */
   event?: { selected: ArEvent | null; loadingFrames: boolean; reading: CellReading | null; responses?: ArResponses | null };
 }
 
-export function Inspector({ layer, features, selectedPointId, onSelectPoint, event }: Props) {
+export function Inspector({ layer, features, selectedPointId, onSelectPoint, event, expanded = false, onToggleExpanded }: Props) {
   const point = features.find((f) => f.id === selectedPointId) ?? null;
   const isFlood = layer?.id === FLOOD_LAYER_ID;
   return (
     <aside className="shell-inspector card" id="inspector-panel" data-testid="inspector">
-      {!layer ? (
-        <p className="empty">{es.inspector.empty}</p>
-      ) : (
+      <div className="inspector-head">
+        {layer ? <h2 className="inspector-title">{layer.title}</h2> : <p className="empty">{es.inspector.empty}</p>}
+        {onToggleExpanded && (
+          <button
+            type="button"
+            className="panel-expand"
+            data-testid="panel-expand"
+            aria-label={expanded ? es.panel.collapse : es.panel.expand}
+            aria-expanded={expanded}
+            onClick={onToggleExpanded}
+          >
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              {expanded ? (
+                <path d="M7 2v5H2M11 16v-5h5M7 7 2 2M11 11l5 5" />
+              ) : (
+                <path d="M2 7V2h5M16 11v5h-5M2 2l5 5M16 16l-5-5" />
+              )}
+            </svg>
+          </button>
+        )}
+      </div>
+      {layer && (
         <div className="inspector-body">
-          <h2 className="inspector-title">{layer.title}</h2>
           {layer.kind === "events" && <EventDetails {...(event ?? { selected: null, loadingFrames: false, reading: null })} />}
           {features.length > 0 && (
             <>

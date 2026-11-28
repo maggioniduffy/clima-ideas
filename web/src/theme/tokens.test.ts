@@ -5,10 +5,10 @@ import { tokens } from "./tokens";
 const css = readFileSync("src/theme/tokens.css", "utf8");
 
 function block(selector: string): Record<string, string> {
-  const re = new RegExp(`${selector.replace(/[[\]"]/g, "\\$&")}\\s*{([^}]*)}`);
-  const body = css.match(re)?.[1] ?? "";
+  const re = new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*{([^}]*)}`);
+  const body = (css.match(re)?.[1] ?? "").replace(/\/\*[\s\S]*?\*\//g, "");
   return Object.fromEntries(
-    [...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]),
+    [...body.matchAll(/([\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]),
   );
 }
 
@@ -40,10 +40,13 @@ test("card texture is gone", () => {
   expect(css).not.toMatch(/--tex\b|--shine|\.tx\b/);
 });
 
-test("Outfit is the UI font, IBM Plex Mono stays for numbers", () => {
+test("Outfit is the UI font and numeric values use tabular numerals", () => {
   const root = block(":root");
   expect(root["--font-sans"]).toMatch(/^"Outfit"/);
   expect(root["--font-mono"]).toMatch(/^"IBM Plex Mono"/);
+  const numeric = block(".num");
+  expect(numeric["font-variant-numeric"]).toBe("tabular-nums");
+  expect(numeric["font-family"]).toBeUndefined();
 });
 
 test.each(["light", "dark"] as const)("%s neutrals match tokens.css", (theme) => {
@@ -124,25 +127,13 @@ test("no pure white or black anywhere, except the light chart surface", () => {
   for (const v of all) expect(v.toLowerCase()).not.toMatch(/^#(fff|ffffff|000|000000)$/);
 });
 
-const rgba = (v: string) => (v.match(/[\d.]+/g) ?? []).map(Number) as [number, number, number, number];
-const over = (glass: string, backdrop: string) => {
-  const [r, g, b, a] = rgba(glass);
-  const bd = [1, 3, 5].map((i) => parseInt(backdrop.slice(i, i + 2), 16));
-  return "#" + [r, g, b].map((c, i) => Math.round(c * a + bd[i]! * (1 - a)).toString(16).padStart(2, "0")).join("");
-};
-
-test.each(["light", "dark"] as const)("%s glass tokens exist and muted text keeps 4.5:1 on the glass over the map", (theme) => {
+test.each(["light", "dark"] as const)("%s panel text keeps 4.5:1 contrast on its opaque surface", (theme) => {
   const t = tokens[theme];
-  for (const k of ["glass", "glass-line", "rule", "glass-hi", "glass-shadow", "well", "row-sel", "table-bg"] as const) expect(t[k]).toMatch(/^rgba\(/);
-  // worst case: the glass over the lightest (light) / darkest (dark) map color we draw
-  const backdrops = theme === "light" ? ["#F5F5F3", "#FFFFFF"] : ["#1A1A1A", "#000000"];
-  for (const bd of backdrops) {
-    const g = over(t.glass, bd);
-    expect(contrast(t["text-muted"], g)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(t.text, g)).toBeGreaterThanOrEqual(7);
-  }
+  for (const k of ["glass-line", "rule", "well", "row-sel", "table-bg"] as const) expect(t[k]).toMatch(/^rgba\(/);
+  expect(contrast(t["text-muted"], t.surface)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(t.text, t.surface)).toBeGreaterThanOrEqual(7);
 });
 
-test("the glass class carries the blur, the line and the shadow", () => {
-  expect(css).toMatch(/\.glass\s*{[^}]*backdrop-filter: blur\(22px\) saturate\(150%\)[^}]*box-shadow: inset 0 1px 0 var\(--glass-hi\), 0 12px 40px var\(--glass-shadow\)/s);
+test("resting chrome uses the opaque surface and its border", () => {
+  expect(block(".glass")).toEqual({ background: "var(--surface)", border: "1px solid var(--border)" });
 });

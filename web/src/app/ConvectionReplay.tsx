@@ -143,25 +143,25 @@ export function ConvectionReplay({ state }: ConvectionReplayProps) {
       <div className="conv-replay-side">
         <h4 id="replay-title">{es.convection.replayTitle}</h4>
         <Controls s={state} />
-        <dl className="kv conv-readout" data-testid="compare-readout">
-          <dt>{es.convection.imerg(cmp.window)}</dt>
-          <dd className="num" data-testid="compare-imerg">
-            {fmtMm(cmp.imerg_mm)} {es.convection.mm}
-          </dd>
-          <dt>{es.convection.station(cmp.station.name)}</dt>
-          <dd className="num" data-testid="compare-station">
-            {fmtMm(stationMm)} {es.convection.mm}
-          </dd>
-          <dt>{es.convection.ratio}</dt>
-          <dd className="num" data-testid="compare-ratio">
-            {num2.format(cmp.imerg_mm / stationMm)}
-          </dd>
-          <dt>{es.convection.current}</dt>
-          <dd className="num" data-testid="compare-current">
-            {cur == null ? es.convection.beforeWindow : `${fmtMm(cur)} ${es.convection.mm}`}
-          </dd>
-        </dl>
       </div>
+      <dl className="kv conv-readout" data-testid="compare-readout">
+        <dt>{es.convection.imerg(cmp.window)}</dt>
+        <dd className="num" data-testid="compare-imerg">
+          {fmtMm(cmp.imerg_mm)} {es.convection.mm}
+        </dd>
+        <dt>{es.convection.station(cmp.station.name)}</dt>
+        <dd className="num" data-testid="compare-station">
+          {fmtMm(stationMm)} {es.convection.mm}
+        </dd>
+        <dt>{es.convection.ratio}</dt>
+        <dd className="num" data-testid="compare-ratio">
+          {num2.format(cmp.imerg_mm / stationMm)}
+        </dd>
+        <dt>{es.convection.current}</dt>
+        <dd className="num" data-testid="compare-current">
+          {cur == null ? es.convection.beforeWindow : `${fmtMm(cur)} ${es.convection.mm}`}
+        </dd>
+      </dl>
       <figure className="conv-replay-chart">
         <div className="conv-replay-head">
           <h4>{es.convection.compareTitle}</h4>
