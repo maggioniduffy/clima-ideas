@@ -60,10 +60,10 @@ function ForecastChart({ ev, leads, lead, w, members }: { ev: HindcastEvent; lea
           {l}
         </text>
       ))}
-      <text x={(M.l + w - M.r) / 2} y={H - 3} textAnchor="middle" className="flood-axis">
+      <text x={(M.l + w - M.r) / 2} y={H - 8} textAnchor="middle" className="flood-axis">
         {es.hindcast.axisLead}
       </text>
-      <text x={4} y={12} className="flood-axis">
+      <text x={12} y={18} className="flood-axis">
         {es.hindcast.axisMm}
       </text>
       {members > 1 && <path d={bandBetween(leads, ev.min, ev.max, s)} className="flood-band" data-testid="hindcast-forecast-band" />}
@@ -102,10 +102,10 @@ function SkillChart({ skill, leads, lead, w }: { skill: ModelSkill; leads: numbe
           {l}
         </text>
       ))}
-      <text x={(M.l + w - M.r) / 2} y={H - 3} textAnchor="middle" className="flood-axis">
+      <text x={(M.l + w - M.r) / 2} y={H - 8} textAnchor="middle" className="flood-axis">
         {es.hindcast.axisLead}
       </text>
-      <text x={4} y={12} className="flood-axis">
+      <text x={12} y={18} className="flood-axis">
         {es.hindcast.axisCrpss}
       </text>
       <path d={bandBetween(leads, skillByLead(skill.crpss, leads, "lo"), skillByLead(skill.crpss, leads, "hi"), s)} className="flood-band" data-testid="hindcast-skill-band" />

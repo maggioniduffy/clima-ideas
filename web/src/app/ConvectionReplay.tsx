@@ -10,7 +10,7 @@ const num1 = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
 const num2 = new Intl.NumberFormat("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtMm = (v: number) => num1.format(v);
 /** Compact margins: the strip is short, so the time axis title moves to the top right. */
-const M = { ...CHART_MARGIN, t: 20, b: 22 };
+const M = { ...CHART_MARGIN, t: 30, b: 22 };
 
 /** Size of the element's content box, following the strip as it is resized. */
 function useSize() {
@@ -67,10 +67,10 @@ function CompareChart({ replay, w, h, cursorMs }: { replay: ReplayData; w: numbe
           {utcTickLabel(t)}
         </text>
       ))}
-      <text x={w - 18} y={12} textAnchor="end" className="flood-axis">
+      <text x={w - 18} y={18} textAnchor="end" className="flood-axis">
         {es.convection.axisTime}
       </text>
-      <text x={4} y={12} className="flood-axis">
+      <text x={12} y={18} className="flood-axis">
         {es.convection.axisAccum}
       </text>
       <line x1={x(endMs)} x2={x(endMs)} y1={M.t} y2={H - M.b} className="idf-window-end" />
