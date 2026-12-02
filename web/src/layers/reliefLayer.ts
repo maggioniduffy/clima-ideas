@@ -97,6 +97,26 @@ export function reliefColors(relief: ReliefData, theme: Theme): Uint8Array {
   return colors;
 }
 
+/** [west, south, east, north] of the relief points (grid cell centers), padded by half a step; null when empty. */
+export function reliefBounds(relief: ReliefData): [number, number, number, number] | null {
+  let w = Infinity;
+  let s = Infinity;
+  let e = -Infinity;
+  let n = -Infinity;
+  for (let i = 0; i < relief.length; i++) {
+    const lon = relief.positions[i * STRIDE]!;
+    const lat = relief.positions[i * STRIDE + 1]!;
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+    if (lon < w) w = lon;
+    if (lon > e) e = lon;
+    if (lat < s) s = lat;
+    if (lat > n) n = lat;
+  }
+  if (!Number.isFinite(w)) return null;
+  const pad = relief.step / 2;
+  return [w - pad, s - pad, e + pad, n + pad];
+}
+
 /**
  * Parse relief.bin. Points sit on a regular lon/lat grid (not in a single row order: tiles are concatenated), so the
  * grid is rebuilt by index to compute the hillshade from neighbouring elevations. Every point is kept (the layer
