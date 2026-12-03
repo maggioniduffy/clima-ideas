@@ -95,9 +95,8 @@ Núcleo: mapa de cuencas por caudal pico. Extensión: mancha simulada con flowsi
 - Formas demasiado rectas (nota del usuario, 2026-12-03): 195 de las 486 cuencas visibles quedan con 8 lados o menos al
   simplificarlas a 60 m; 34 miden 0,3 km² o más. Las más chicas pueden dar positivo solo por su tamaño. La mayor es la
   446, un triángulo de 14,6 km² (prominencia 72, contra 5000–9900 de 184, 185, 207 y 146), quinta del ranking a T 100.
-  Muy probablemente son artefactos del D8 en terreno plano que los criterios no atrapan. Ninguna es de las 11 publicadas.
-- Cuencas corridas respecto del relieve (nota del usuario, 2026-12-03): el visor dibuja las cuencas a altura cero y
-  siempre por encima, y el relieve a su altura por 3. Con la cámara inclinada no coinciden, sobre todo en lo alto.
+  Muy probablemente son artefactos del D8 en terreno plano que los criterios no atrapan. También se ven en
+  un mapa desde arriba, sin inclinar (no es efecto de la cámara). Ninguna es de las 11 publicadas.
 - Profundidades de flowsim sin comparar con un evento real; corrida en GPU sin verificar.
 
 - F4.3: quedan unas pocas franjas cortas en el cruce RP 5–RP 7 (elongación < 15) que el criterio no atrapa.
