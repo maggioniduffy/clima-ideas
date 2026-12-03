@@ -242,6 +242,19 @@ manifiesto de la capa y al final `layers.json`. Pasos del usuario, una vez:
    (`make publish-dry` lista lo que sube sin red).
 5. En Vercel, `VITE_DATA_URL` = URL pública del bucket, y volver a desplegar.
 
+### Publicar relieve desde GitHub Actions
+
+1. Abre **Publicar relieve**, selecciona **Run workflow** y deja `publish` desmarcado.
+   El trabajo descarga el relieve base público y el DEM GLO-30, genera las piezas y valida el plan de subida.
+2. Revisa en el resumen las 70 piezas del nivel 1, las 1.120 del nivel 2, el total de bytes y el SHA-256.
+   Para compararlo con una compilación local, calcula SHA-256 sobre una línea por archivo de `tiles/`
+   (incluido el índice), ordenada por ruta relativa a la capa. Cada línea contiene la ruta, un tabulador,
+   el SHA-256 hexadecimal del archivo y un salto de línea.
+3. Con aprobación para la subida, ejecuta el flujo en `main` con `publish` marcado. Esa ejecución prepara
+   la vista previa y publica su artefacto verificado en R2. El trabajo comprueba el índice público,
+   la primera y última pieza de cada nivel, `relief.bin` y la entrada de relieve en `layers.json`.
+   Si la subida queda a medias, puedes volver a ejecutar el flujo para completar la publicación.
+
 ### Capa `forecast-outlook` y publicación de una sola capa (F6.6)
 
 `clima-nqn forecast outlook-layer --registry … [--scores …] [--status …] --gate ../reports/05/F5.8.json --out
