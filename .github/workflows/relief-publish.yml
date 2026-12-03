@@ -1,0 +1,231 @@
+name: Publicar relieve
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Subir los archivos tras la vista previa
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  PUBLIC_DATA_URL: https://pub-89e22e4a31da4ba2bde9dd24522147a9.r2.dev
+  SELECTED_ROOT: ${{ github.workspace }}/relief-selected
+
+jobs:
+  preview:
+    name: Preparar y mostrar los archivos
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: backend
+    outputs:
+      selected_artifact: ${{ steps.selected.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: Descargar la base pública y generar las piezas
+        run: |
+          set -euo pipefail
+          live="$RUNNER_TEMP/relief-live"
+          layer="$SELECTED_ROOT/relief"
+          raw="$RUNNER_TEMP/relief-glo30"
+          available=$(df -Pk "$RUNNER_TEMP" | awk 'NR == 2 {print $4}')
+          if (( available < 5 * 1024 * 1024 )); then
+            echo "Se requieren al menos 5 GiB libres para descargar el DEM y generar las piezas." >&2
+            exit 1
+          fi
+
+          mkdir -p "$live" "$layer" "$raw"
+          for name in manifest.json relief.bin relief.meta.json; do
+            curl --fail --silent --show-error --retry 3 --retry-max-time 180 --max-time 60 \
+              "$PUBLIC_DATA_URL/relief/$name" -o "$live/$name"
+            cp "$live/$name" "$layer/$name"
+          done
+          uv run clima-nqn dem fetch --dest "$raw" > /dev/null
+          find "$raw" -maxdepth 1 -type f -name '*.tif' -printf '%s\n' |
+            awk '{bytes += $1} END {printf "DEM descargado: %d archivos, %.0f bytes\n", NR, bytes}'
+          uv run clima-nqn dem tiles --raw "$raw" --out "$layer" > /dev/null
+      - name: Validar las piezas y resumir la vista previa
+        id: validate
+        run: |
+          set -euo pipefail
+          uv run python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+
+          live = Path(os.environ["RUNNER_TEMP"]) / "relief-live"
+          layer = Path(os.environ["SELECTED_ROOT"]) / "relief"
+          index_name = "tiles/index.json"
+          for name in ("relief.bin", "relief.meta.json"):
+              if (live / name).read_bytes() != (layer / name).read_bytes():
+                  raise SystemExit(f"El archivo {name} difiere de la versión pública.")
+
+          expected_manifest = json.loads((live / "manifest.json").read_bytes())
+          if index_name not in expected_manifest["files"]:
+              expected_manifest["files"].append(index_name)
+          manifest = json.loads((layer / "manifest.json").read_bytes())
+          if manifest != expected_manifest or manifest["files"].count(index_name) != 1:
+              raise SystemExit("El manifiesto cambió más allá de la entrada del índice.")
+
+          tiles = layer / "tiles"
+          if tiles.is_symlink():
+              raise SystemExit("La carpeta de piezas debe ser un directorio local.")
+          index = json.loads((layer / index_name).read_bytes())
+          expected_counts = {"1": 70, "2": 1120}
+          if index.get("version") != 1 or [level["id"] for level in index["levels"]] != list(expected_counts):
+              raise SystemExit("Versión o niveles inesperados en el índice.")
+
+          listed = {index_name}
+          samples = []
+          piece_size = 103_058
+          for level in index["levels"]:
+              level_id = level["id"]
+              files = level["files"]
+              if len(files) != expected_counts[level_id] or files != sorted(set(files)):
+                  raise SystemExit(f"Cantidad, orden o duplicados inesperados en el nivel {level_id}.")
+              for name in files:
+                  if not re.fullmatch(rf"tiles/{level_id}/[0-9]+_[0-9]+\.bin", name):
+                      raise SystemExit(f"Ruta de pieza inválida en el nivel {level_id}.")
+                  piece = layer / name
+                  if not piece.is_file():
+                      raise SystemExit(f"Falta la pieza {name}.")
+                  if piece.stat().st_size != piece_size:
+                      raise SystemExit(f"La pieza {name} tiene un tamaño incorrecto.")
+              listed.update(files)
+              samples.extend((files[0], files[-1]))
+
+          actual = set()
+          for path in tiles.rglob("*"):
+              if path.is_symlink() or not (path.is_dir() or path.is_file()):
+                  raise SystemExit("La carpeta de piezas contiene un archivo no regular.")
+              if path.is_file():
+                  actual.add(path.relative_to(layer).as_posix())
+          if actual != listed:
+              raise SystemExit("La carpeta de piezas contiene archivos no enumerados en el índice.")
+
+          digest = hashlib.sha256()
+          for name in sorted(listed):
+              with (layer / name).open("rb") as stream:
+                  file_hash = hashlib.file_digest(stream, "sha256").hexdigest()
+              digest.update(f"{name}\t{file_hash}\n".encode())
+          count = sum(expected_counts.values())
+          digest_line = f"- SHA-256 de los archivos en `tiles/`: `{digest.hexdigest()}`"
+          summary = [
+              "## Vista previa del relieve",
+              "",
+              f"- {count} piezas ({expected_counts['1']} del nivel 1 y {expected_counts['2']} del nivel 2), "
+              f"{count * piece_size} bytes.",
+              digest_line,
+              "- Piezas de muestra por nivel: " + ", ".join(f"`{name}`" for name in samples) + ".",
+          ]
+          print(digest_line)
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as stream:
+              stream.write("\n".join(summary) + "\n")
+          PY
+
+          plan="$RUNNER_TEMP/relief-upload-list.txt"
+          uv run clima-nqn publish --root "$SELECTED_ROOT" --layer relief --dry-run > "$plan"
+          objects=$(awk 'END {print NR - 1}' "$plan")
+          if (( objects != 1194 )); then
+            printf 'Se esperaban 1194 archivos de la capa en el plan y se encontraron %s.\n' "$objects" >&2
+            exit 1
+          fi
+          bytes=$(awk '$3 == "B" {bytes += $2} END {printf "%.0f", bytes}' "$plan")
+          printf '%s archivos de la capa, %s bytes. También se actualiza `layers.json`.\n' \
+            "$objects" "$bytes"
+          printf -- '- %s archivos de la capa, %s bytes. También se actualiza `layers.json`.\n' \
+            "$objects" "$bytes" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: inputs.publish && github.ref == 'refs/heads/main'
+        id: selected
+        with:
+          name: relief-selection-attempt-${{ github.run_attempt }}
+          path: ${{ env.SELECTED_ROOT }}/relief/
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 3
+
+  publish:
+    name: Publicar en R2 y verificar
+    needs: preview
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    concurrency:
+      group: forecast-daily
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          artifact-ids: ${{ needs.preview.outputs.selected_artifact }}
+          path: ${{ env.SELECTED_ROOT }}/relief
+          merge-multiple: true
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: Subir la capa y actualizar el catálogo
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET || 'nqn' }}
+        run: uv run clima-nqn publish --root "$SELECTED_ROOT" --layer relief
+      - name: Verificar los archivos públicos
+        run: |
+          set -euo pipefail
+          layer="$SELECTED_ROOT/relief"
+          samples=$(jq -er '.levels[] | .files[0], .files[-1]' "$layer/tiles/index.json")
+          mapfile -t pieces <<< "$samples"
+
+          fetch_public() {
+            curl --fail --silent --show-error --max-time 25 \
+              "$PUBLIC_DATA_URL/$1?publish=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt" \
+              -o "$RUNNER_TEMP/relief-public-check"
+          }
+
+          for attempt in 1 2 3 4 5; do
+            verified=true
+            for file in tiles/index.json "${pieces[@]}" relief.bin; do
+              if ! fetch_public "relief/$file" ||
+                ! cmp -s "$RUNNER_TEMP/relief-public-check" "$layer/$file"; then
+                printf 'El archivo público %s aún difiere o no está disponible.\n' "$file" >&2
+                verified=false
+              fi
+            done
+            if ! fetch_public layers.json || ! jq -e '
+              map(select(.id == "relief")) as $entries
+              | ($entries | length == 1)
+                and ($entries[0].files | arrays | index("tiles/index.json") != null)
+            ' "$RUNNER_TEMP/relief-public-check" > /dev/null; then
+              echo "El catálogo público aún no contiene una única entrada de relieve con el índice de piezas." >&2
+              verified=false
+            fi
+            if [[ "$verified" == true ]]; then
+              echo "Archivos públicos verificados."
+              exit 0
+            fi
+            if (( attempt < 5 )); then
+              sleep "$((attempt * 3))"
+            fi
+          done
+          exit 1
