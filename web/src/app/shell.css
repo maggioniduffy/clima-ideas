@@ -776,3 +776,14 @@ h4 .fc-sub { display: inline; }
 .map-legends { overflow-y: auto; justify-content: safe flex-end; }
 .map-legends:has(.disclosure[open]) { pointer-events: auto; }
 .map-legend .disclosure > summary, .map-legend .disclosure-content { pointer-events: auto; }
+
+.tour-toggle {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px;
+  border: 0; border-radius: var(--radius-pill); background: var(--raised);
+  color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
+}
+@media (max-width: 800px) {
+  .topbar-bar { gap: var(--space-2); }
+  .menu-toggle { gap: var(--space-2); padding-inline: var(--space-2); }
+  .topbar-active { display: block; max-width: 108px; padding-inline: var(--space-2); line-height: 32px; }
+}

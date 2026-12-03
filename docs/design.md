@@ -131,3 +131,7 @@ El gráfico SVG usa `--water` para el pronóstico y su intervalo y `--text-muted
 ## Capa de convección (F3.5)
 
 Panel en la tarjeta de detalle: curvas IDF (eje x logarítmico de duración, eje y logarítmico; una curva continua por período de retorno, Gumbel a trazos, banda IC 90 % del T elegido, escenarios de sensibilidad ÷ 0,92 y ÷ 0,67 en puntos, T = 100 marcado "†" y atenuado como extrapolación) y replay del temporal de abril de 2014 con el acumulado de IMERG contra el total de la estación (punto en `--accent` con `--casing`). El mapa pinta la lluvia semihoraria con la rampa azul monocromática `--rain-0..4` (umbrales 0, 1, 3, 8 y ≥20 mm/h, parejos en la leyenda; transparente bajo 0,1 mm/h): sin colores de advertencia. Pie con fuente, período, el aviso de sesgo y "No es un sistema de alerta oficial".
+
+## Recorrido guiado
+
+La primera visita abre el recorrido cuando termina la carga del catálogo. El botón «?» lo vuelve a abrir junto al selector de tema. La tarjeta usa `--surface`, radio de 28 px y controles de 44 px. El contorno en `--accent` y `--casing` deja visible la sección sobre un fondo atenuado. Hasta 800 px, la tarjeta queda abajo y la página se desplaza hasta la sección. El diálogo retiene el foco y bloquea la interacción con el visor hasta que se cierra.

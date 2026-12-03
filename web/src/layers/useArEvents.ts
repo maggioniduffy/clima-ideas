@@ -57,6 +57,7 @@ export function useArEvents(
   const [data, setData] = useState<{ events: ArEvent[]; index: FramesIndex } | null>(null);
   const [failed, setFailed] = useState(false);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [failedFrames, setFailedFrames] = useState<ReadonlySet<string>>(new Set());
   const [frameSets, setFrameSets] = useState<Record<string, Float32Array>>({});
   const [footprints, setFootprints] = useState<Footprints | null>(null);
   const [frame, setFrame] = useState(0);
@@ -110,7 +111,10 @@ export function useArEvents(
     const id = selectedEventId;
     fetchFrames(layerId, id)
       .then((b) => setFrameSets((prev) => ({ ...prev, [id]: parseFrames(b, index.grid, entry.n_frames) })))
-      .catch(() => requested.current.delete(id));
+      .catch(() => {
+        requested.current.delete(id);
+        setFailedFrames((prev) => new Set([...prev, id]));
+      });
   }, [layerId, index, selectedEventId, entry]);
 
   // Footprints (max |IVT| per cell and event): for the count map and the start of a replay. Optional in the layer.
@@ -136,13 +140,16 @@ export function useArEvents(
     return () => clearInterval(timer);
   }, [isPlaying, nFrames]);
 
-  const select = useCallback((id: string) => {
+  const select = useCallback((id: string | null) => {
     setSelectedEventId(id);
+    if (id !== null && id !== selectedEventId) {
+      setFailedFrames((prev) => prev.has(id) ? new Set([...prev].filter((key) => key !== id)) : prev);
+    }
     setFrame(0);
     setPlaying(false);
     setPicked(null);
     setHover(null);
-  }, []);
+  }, [selectedEventId]);
 
   const toggle = useCallback(() => {
     // From the last frame, play restarts the replay.
@@ -248,12 +255,15 @@ export function useArEvents(
     units: index?.units ?? "",
     selectedEvent,
     selectedEventId,
+    framesFailed: !!selectedEventId && (!entry || failedFrames.has(selectedEventId)),
     loadingFrames: !!selectedEventId && !frames,
     frame,
     nFrames,
     playing: isPlaying,
     cursorMs: timeMs,
     reading,
+    pickedCell: picked,
+    pickCell: setPicked,
     deckLayers,
     count,
     drapeColors: drape,

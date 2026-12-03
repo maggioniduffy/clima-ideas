@@ -8,6 +8,9 @@ interface Props {
   activeName?: string | null;
   /** The layer list (opens in the dropdown). */
   children?: ReactNode;
+  onOpenTour: () => void;
+  touring: boolean;
+  tourMenuOpen?: boolean;
 }
 
 /** Product name; a brand, not translated copy. */
@@ -18,15 +21,16 @@ const WORDMARK = "Clima Ideas";
  * The button opens a dropdown with the layer list and the retrospective / official-warnings footer; it closes on
  * Escape and on a click outside. Closed by default.
  */
-export function TopBar({ activeName = null, children }: Props) {
-  const [open, setOpen] = useState(false);
+export function TopBar({ activeName = null, children, onOpenTour, touring, tourMenuOpen }: Props) {
+  const [menuOpen, setOpen] = useState(false);
+  const open = tourMenuOpen ?? menuOpen;
   const root = useRef<HTMLElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menuId = useId();
   useEffect(() => {
-    if (!open) return;
+    if (!open || touring) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.defaultPrevented || e.key !== "Escape") return;
       setOpen(false);
       button.current?.focus();
     };
@@ -41,7 +45,7 @@ export function TopBar({ activeName = null, children }: Props) {
       document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("mousedown", onDown);
     };
-  }, [open]);
+  }, [open, touring]);
   return (
     <header className="shell-topbar" ref={root}>
       <div className="topbar-bar glass" data-testid="topbar">
@@ -67,6 +71,16 @@ export function TopBar({ activeName = null, children }: Props) {
           </span>
         )}
         <ThemeToggle />
+        <button
+          type="button"
+          className="tour-toggle"
+          data-testid="tour-toggle"
+          aria-label={es.tour.buttonLabel}
+          aria-haspopup="dialog"
+          onClick={onOpenTour}
+        >
+          {es.tour.button}
+        </button>
       </div>
       {open && (
         <div className="layer-menu glass" id={menuId} data-testid="layer-menu">
