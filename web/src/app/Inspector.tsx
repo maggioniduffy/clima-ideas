@@ -1,3 +1,4 @@
+import { Disclosure } from "./Disclosure";
 import type { ArEvent, ArResponses, FloodStationFeature, LayerManifest, PointFeature } from "../api/client";
 import { es } from "../i18n/es";
 import { formatUtc } from "../layers/arEvents";
@@ -77,14 +78,17 @@ export function Inspector({ layer, features, selectedPointId, onSelectPoint, eve
               <dd className="num">{point.value}</dd>
             </dl>
           )}
-          <dl className="inspector-meta kv" data-testid="inspector-meta">
-            <dt>{es.inspector.source}</dt>
-            <dd className="num" data-testid="inspector-source">{layer.source}</dd>
-            <dt>{es.inspector.period}</dt>
-            <dd className="num" data-testid="inspector-period">{layer.period}</dd>
-            <dt>{es.inspector.license}</dt>
-            <dd className="num">{layer.license}</dd>
-          </dl>
+          <Disclosure label={event?.selected ? es.disclosure.sourcesNotes : es.disclosure.sources}>
+            <dl className="inspector-meta kv" data-testid="inspector-meta">
+              <dt>{es.inspector.source}</dt>
+              <dd className="num" data-testid="inspector-source">{layer.source}</dd>
+              <dt>{es.inspector.period}</dt>
+              <dd className="num" data-testid="inspector-period">{layer.period}</dd>
+              <dt>{es.inspector.license}</dt>
+              <dd className="num">{layer.license}</dd>
+            </dl>
+            {layer.kind === "events" && event?.selected && <p className="empty" data-testid="event-core-note">{es.events.coreNote}</p>}
+          </Disclosure>
         </div>
       )}
     </aside>
@@ -113,12 +117,17 @@ function EventDetails({
     return (
       <div className="events-help" data-testid="events-help">
         <p className="events-hint">{es.events.hint}</p>
-        <details>
-          <summary>{es.events.help.title}</summary>
-          <p>{es.events.help.ar}</p>
-          <p>{es.events.help.ivt}</p>
-          <p>{es.events.help.events}</p>
-        </details>
+        <Disclosure label={es.disclosure.mapHelp}>
+          <Disclosure label={es.disclosure.atmosphericRivers}>
+            <p>{es.events.help.ar}</p>
+          </Disclosure>
+          <Disclosure label={es.disclosure.vaporTransport}>
+            <p>{es.events.help.ivt}</p>
+          </Disclosure>
+          <Disclosure label={es.disclosure.eventDetection}>
+            <p>{es.events.help.events}</p>
+          </Disclosure>
+        </Disclosure>
       </div>
     );
   const f = eventFields(selected);
@@ -147,7 +156,6 @@ function EventDetails({
       </dl>
       {responses && <ArResponseChart responses={responses} event={selected} />}
       {loadingFrames && <p className="empty">{es.events.loadingFrames}</p>}
-      <p className="empty" data-testid="event-core-note">{es.events.coreNote}</p>
       <dl className="inspector-point kv" data-testid="inspector-cell">
         <dt>{reading?.kind === "max" ? es.events.cellMax : es.events.cell}</dt>
         {reading ? (

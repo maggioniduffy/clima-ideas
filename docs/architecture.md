@@ -61,6 +61,11 @@ Cuando la celda de la salida publicada queda fuera de la máscara, el simulador 
 más cercano dentro de una diagonal de celda. Guarda las dos coordenadas y la distancia del ajuste,
 que se muestra en el panel como un criterio propio sin verificar. Si se supera el límite, falla la corrida.
 
+El escenario compartido por el batch y el navegador aplica una pendiente del 1 % al canal numérico
+de salida que flowsim abre fuera de la cuenca. El resultado registra la pendiente como
+`outletDrainSlope: 0.01` y el panel la muestra como un supuesto sin verificar. La pendiente forma
+parte de `inputsSha256`, por lo que el batch vuelve a calcular las corridas con el canal plano.
+
 Desde `web/`, `pnpm flowsim:batch LAYER_DIR` simula en CPU las 20 cuencas de mayor caudal pico
 (T 10, CN 85) para todos los períodos de retorno y el escenario CN central. Con `--ids`, `--t`
 y `--cn` se puede acotar la selección. Las corridas completas con la misma entrada se reutilizan.

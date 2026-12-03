@@ -12,7 +12,7 @@ function post(message: FloodReply, transfer: Transferable[] = []) {
 
 async function run({ index, storms, catchment, t, cn, dem }: FloodRunInput, signal: AbortSignal) {
   const scenario = createFloodScenario(index, storms, catchment, t, cn);
-  const { built, outletAdjustment } = await buildFloodScenario(scenario, async () => dem);
+  const { built, ...outlet } = await buildFloodScenario(scenario, async () => dem);
   signal.throwIfAborted();
 
   const options = (backend: FloodBackend): SimulateOptions => {
@@ -49,12 +49,16 @@ async function run({ index, storms, catchment, t, cn, dem }: FloodRunInput, sign
   const solved = gpuRun ?? await simulate(built, options("cpu"));
   signal.throwIfAborted();
 
-  const exported = exportFloodResult(built, solved, outletAdjustment);
-  const { schemaVersion, metadata, provenance, grid, points, verificationStatus, sources, envelopes } = exported.json;
+  const exported = exportFloodResult(built, solved, outlet);
+  const { schemaVersion, metadata, provenance, grid, points, verificationStatus, sources, envelopes,
+    outletAdjustment, outletDrainSlope } = exported.json;
   const maxH = readSideFile(envelopes.maxH, exported.files.get(envelopes.maxH.path)!);
   post({
     type: "result",
-    result: { schemaVersion, metadata, provenance, grid, points, verificationStatus, sources, maxH: envelopes.maxH, outletAdjustment },
+    result: {
+      schemaVersion, metadata, provenance, grid, points, verificationStatus, sources, maxH: envelopes.maxH,
+      outletAdjustment, outletDrainSlope,
+    },
     maxH,
   }, [maxH.buffer]);
 }

@@ -27,6 +27,7 @@ import { useTheme } from "../theme/themeStore";
 import { ClockBox } from "./ClockBox";
 import { DebrisLegend } from "./DebrisLegend";
 import { DetailCard } from "./DetailCard";
+import { DisclosureScope } from "./Disclosure";
 import { EventListCard } from "./EventListCard";
 import { Inspector } from "./Inspector";
 import { LayerPanel } from "./LayerPanel";
@@ -266,6 +267,7 @@ export function Shell() {
           onSelect={s.select}
         />
       </TopBar>
+      <DisclosureScope selection={JSON.stringify([s.selectedId, s.selectedPointId, ar.selectedEventId, debris.selectedId])}>
       <div className="shell-body" data-expanded={expanded ? "" : undefined}>
         <MapCanvas
           basemap={basemap}
@@ -383,6 +385,7 @@ export function Shell() {
           />
         </div>
       </div>
+      </DisclosureScope>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Disclosure } from "./Disclosure";
 import { useEffect, useState } from "react";
 import type { EnsoExtremes, EnsoMetric, EnsoPhase, EnsoStats } from "../api/client";
 import { es } from "../i18n/es";
@@ -195,13 +196,10 @@ export function EnsoPanel({ status, stats, extremes = null, source, period, onCl
               {oniFragile && extRow && (
                 <p data-testid="enso-extremes-oni">{es.enso.extremes.oniFragile(formatDecimal(extRow.spearman_rho, 2))}</p>
               )}
-              <p className="enso-note" data-testid="enso-extremes-source">
-                {extSourceText}
-              </p>
             </section>
           )}
-          <details className="enso-detail" data-testid="enso-detail">
-            <summary>{es.enso.detail}</summary>
+          <p className="enso-note" data-testid="enso-unverified">{es.enso.caveatPolygon}</p>
+          <Disclosure key={season} label={es.enso.detail} className="enso-detail" data-testid="enso-detail">
             <div className="enso-scroll">
               <table className="enso-table" data-testid="enso-table">
                 <thead>
@@ -234,17 +232,29 @@ export function EnsoPanel({ status, stats, extremes = null, source, period, onCl
                 </tbody>
               </table>
             </div>
-            <ul className="enso-caveats" data-testid="enso-caveats">
-              <li>{es.enso.caveatFew}</li>
-              <li>{nBh === 0 ? es.enso.caveatNone : es.enso.caveatSome(nBh)}</li>
-              <li>{es.enso.caveatPolygon}</li>
-              <li>{es.enso.caveatRetro}</li>
-            </ul>
-          </details>
-          <footer className="enso-foot">
-            <p data-testid="enso-source">{sourceText}</p>
-            <p>{es.enso.test(stats.results.n_perm)}</p>
-          </footer>
+          </Disclosure>
+          <Disclosure key={`notes-${season}`} label={es.disclosure.sourcesNotes}>
+            <Disclosure label={es.disclosure.ensoSources}>
+              <footer className="enso-foot">
+                <p data-testid="enso-source">{sourceText}</p>
+                <p>{es.enso.test(stats.results.n_perm)}</p>
+              </footer>
+            </Disclosure>
+            {ext && extRow && (
+              <Disclosure label={es.disclosure.extremesSource}>
+                <p className="enso-note" data-testid="enso-extremes-source">
+                  {extSourceText}
+                </p>
+              </Disclosure>
+            )}
+            <Disclosure label={es.disclosure.limitations}>
+              <ul className="enso-caveats" data-testid="enso-caveats">
+                <li>{es.enso.caveatFew}</li>
+                <li>{nBh === 0 ? es.enso.caveatNone : es.enso.caveatSome(nBh)}</li>
+                <li>{es.enso.caveatRetro}</li>
+              </ul>
+            </Disclosure>
+          </Disclosure>
         </>
       )}
     </section>

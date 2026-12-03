@@ -15,6 +15,7 @@ import {
 import type { DebrisState } from "../layers/useDebrisCatchments";
 import type { DebrisFloodState } from "../layers/useDebrisFlood";
 import { DebrisFlood } from "./DebrisFlood";
+import { Disclosure } from "./Disclosure";
 import { formatLatLon } from "./eventFormat";
 
 export interface DebrisPanelProps {
@@ -228,13 +229,6 @@ export function DebrisPanel({ state, source, period, flood = { status: "unavaila
 
       <DebrisFlood state={flood} />
 
-      <p className="conv-note" data-testid="debris-source">
-        {[
-          source,
-          es.debris.rainPeriod(peaks.rain.period),
-          es.debris.demPeriod(dem || period),
-        ].join(es.events.sep)}
-      </p>
       <h4 className="debris-h">{es.debris.caveatsTitle}</h4>
       <ul className="debris-caveats" data-testid="debris-caveats">
         {es.debris.caveats.map((c) => (
@@ -243,16 +237,24 @@ export function DebrisPanel({ state, source, period, flood = { status: "unavaila
           </li>
         ))}
       </ul>
-      <details className="conv-notes" data-testid="debris-notes">
-        <summary>{es.debris.notesSummary}</summary>
-        <p className="conv-note" data-testid="debris-rain-note">
-          {peaks.rain.note}
+      <Disclosure label={es.disclosure.sourcesNotes} data-testid="debris-notes">
+        <p className="conv-note" data-testid="debris-source">
+          {[
+            source,
+            es.debris.rainPeriod(peaks.rain.period),
+            es.debris.demPeriod(dem || period),
+          ].join(es.events.sep)}
         </p>
-        <p className="conv-note" data-testid="debris-cn-note">
-          {cnNote}
-        </p>
-        <p className="conv-note">{methodNote}</p>
-      </details>
+        <Disclosure label={es.debris.notesSummary}>
+          <p className="conv-note" data-testid="debris-rain-note">
+            {peaks.rain.note}
+          </p>
+          <p className="conv-note" data-testid="debris-cn-note">
+            {cnNote}
+          </p>
+          <p className="conv-note">{methodNote}</p>
+        </Disclosure>
+      </Disclosure>
     </div>
   );
 }

@@ -1,5 +1,27 @@
 import { expect, test, setLayer } from "./fixtures/test";
 
+test("the short-range graphic and notices stay visible while disclosures reset", async ({ page }) => {
+  await page.goto("/");
+  await setLayer(page, "forecast-outlook", true);
+  const panel = page.getByTestId("forecast-panel");
+  await expect(panel.getByRole("heading", { name: "Lluvia fuerte" })).toBeVisible();
+  await expect(panel.getByRole("img", { name: "Pronóstico y climatología" })).toBeVisible();
+  await expect(panel.getByTestId("forecast-notices")).toBeVisible();
+  for (const group of ["below", "usual", "above"]) await expect(panel.getByTestId(`forecast-group-${group}`)).toBeVisible();
+  const numbers = panel.getByText("Todos los números (tabla)");
+  const table = panel.getByTestId("forecast-table");
+  await expect(table).toBeHidden();
+  await numbers.click();
+  await expect(table.getByRole("row")).toHaveCount(11);
+  await panel.getByTestId("forecast-region-confluencia").click();
+  await expect(table).toBeHidden();
+  await numbers.click();
+  await expect(table).toBeVisible();
+  await panel.getByTestId("forecast-view-highflow").click();
+  await panel.getByTestId("forecast-view-riskday").click();
+  await expect(table).toBeHidden();
+});
+
 test("forecast outlook: prediction, state, history, notices and official links", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -24,25 +46,30 @@ test("forecast outlook: prediction, state, history, notices and official links",
   }
 
   // header
-  await expect(page.getByTestId("forecast-issued")).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/);
+  await expect(page.getByTestId("forecast-issued")).toHaveText(/^Emitida el \d+ de .+ de \d{4}$/);
   await expect(page.getByTestId("forecast-model")).not.toBeEmpty();
   await expect(page.getByTestId("forecast-inputs")).toContainText(/≈ \d+ (h|días)|< 1 h/);
 
   // a prediction, its state and its history
+  await panel.getByText("Todos los números (tabla)").click();
   const table = page.getByTestId("forecast-table");
   await expect(table.getByRole("row")).toHaveCount(11);
-  // formatted numbers, no doubled period, Estado column header visible in the normal panel
+  // Formatted numbers, no doubled period, and the table fits the normal panel.
   await expect(page.getByTestId("forecast-panel")).not.toContainText(/\d\.\d{4,}/);
   await expect(page.getByTestId("forecast-source")).not.toContainText("..");
-  const estado = table.getByRole("columnheader", { name: "Estado" });
-  await expect(estado).toBeVisible();
+  const usual = table.getByRole("columnheader", { name: "Lo habitual" });
+  await expect(usual).toBeVisible();
   const wrapBox = (await page.getByTestId("forecast-table-wrap").boundingBox())!;
-  const estadoBox = (await estado.boundingBox())!;
-  expect(estadoBox.x + estadoBox.width).toBeLessThanOrEqual(wrapBox.x + wrapBox.width + 1);
+  const usualBox = (await usual.boundingBox())!;
+  expect(usualBox.x + usualBox.width).toBeLessThanOrEqual(wrapBox.x + wrapBox.width + 1);
   await page.getByTestId("forecast-row-10").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("forecast-row-10")).toBeVisible();
 
   await expect(page.getByTestId("forecast-p-1")).toContainText("%");
+  await panel.getByText("Prueba en el pasado (BSS), día por día").click();
+  await panel.getByText("Historial en vivo, día por día").click();
+  await panel.getByText("Qué significan los estados y los topes").click();
+  await panel.getByText("Experimental y Perspectiva de riesgo", { exact: true }).click();
   await expect(page.getByTestId("forecast-estado-1")).toHaveText(/Experimental|Perspectiva de riesgo/);
   await expect(page.getByTestId("forecast-history-1")).toContainText("POD");
   await expect(page.getByTestId("forecast-history-1")).toContainText("FAR");
@@ -78,7 +105,9 @@ for (const [name, size] of [["desktop", { width: 1280, height: 800 }], ["phone",
     const body = (await page.locator(".shell-body").boundingBox())!;
     const panels = (await page.getByTestId("panels-slot").boundingBox())!;
     expect(panels.width).toBeGreaterThanOrEqual(body.width - 36); // 16 px window inset each side (the narrow page stacks with 12 px margins)
-    await expect(page.getByRole("columnheader", { name: "Estado" })).toBeVisible();
+    await page.getByText("Todos los números (tabla)").click();
+    await expect(page.getByRole("columnheader", { name: "Lo habitual" })).toBeVisible();
+    await btn.focus();
     await page.keyboard.press("Escape");
     await expect(btn).toHaveAttribute("aria-expanded", "false");
     const map = (await page.getByTestId("map-canvas").or(page.locator(".shell-canvas")).first().boundingBox())!;
@@ -97,7 +126,7 @@ test("forecast views: switch to seasonal and high flow, keyboard, no horizontal 
   await page.goto("/");
   await setLayer(page, "forecast-outlook", true);
   await expect(page.getByTestId("forecast-view-riskday")).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByTestId("forecast-table")).toBeVisible();
+  await expect(page.getByTestId("forecast-table")).toBeHidden();
 
   await page.getByTestId("forecast-view-seasonal").click();
   await expect(page.getByTestId("seasonal-estado")).toHaveText("Experimental");
@@ -107,6 +136,7 @@ test("forecast views: switch to seasonal and high flow, keyboard, no horizontal 
   await page.getByTestId("seasonal-target-flow12004").click();
   await expect(page.getByTestId("seasonal-p-1-logistica")).toContainText("%");
   await expect(page.getByTestId("seasonal-edges-1")).toContainText("m³/s");
+  await page.getByTestId("seasonal-view").getByText("Fuentes y notas", { exact: true }).click();
   await expect(page.getByTestId("seasonal-note")).toBeVisible();
   await expect(page.getByTestId("seasonal-oor-1-logistica")).toContainText(
     "Entradas fuera del rango entrenado: agua de suelo capa 1, cuenca 12004 (0,45 m³/m³; entrenamiento 0,12–0,38)",
@@ -132,6 +162,8 @@ test("forecast views: switch to seasonal and high flow, keyboard, no horizontal 
     }
   }
   await page.getByTestId("forecast-view-riskday").click();
+  await expect(page.getByTestId("forecast-table")).toBeHidden();
+  await page.getByText("Todos los números (tabla)").click();
   await expect(page.getByTestId("forecast-table")).toBeVisible();
   expect(errors).toEqual([]);
 });

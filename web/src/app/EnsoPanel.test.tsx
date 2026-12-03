@@ -92,7 +92,7 @@ test("footer states source, period, permutations and the caveats derived from th
   const caveats = screen.getByTestId("enso-caveats");
   expect(caveats).toHaveTextContent(es.enso.caveatFew);
   expect(caveats).toHaveTextContent(es.enso.caveatNone);
-  expect(caveats).toHaveTextContent(es.enso.caveatPolygon);
+  expect(screen.getByTestId("enso-unverified")).toHaveTextContent(es.enso.caveatPolygon);
   rerender(<EnsoPanel {...props} status="ready" stats={stats([row("DJF", "ivt_mean", { sustained_bh: true })])} />);
   expect(screen.getByTestId("enso-caveats")).toHaveTextContent(es.enso.caveatSome(1));
   expect(screen.getByTestId("enso-caveats")).not.toHaveTextContent(es.enso.caveatNone);

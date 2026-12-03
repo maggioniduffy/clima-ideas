@@ -2,7 +2,10 @@ import {
   buildScenario, exportResult, validateScenario, type BuiltScenario, type Loader, type RunResult, type ScenarioV1,
 } from "@maggioniduffy/flowsim";
 import { es } from "../i18n/es.ts";
-import type { FloodOutletAdjustment } from "./result.ts";
+import type { FloodOutletAdjustment, FloodResult } from "./result.ts";
+
+export const OUTLET_DRAIN_SLOPE = 0.01;
+type OutletDetails = Pick<FloodResult, "outletAdjustment" | "outletDrainSlope">;
 
 interface SourcePeriod {
   source: string;
@@ -71,8 +74,26 @@ export function createFloodScenario(
   return checked.scenario;
 }
 
-/** Keep the published outlet whenever flowsim accepts its cell. */
 export async function buildFloodScenario(
+  scenario: ScenarioV1, load: Loader,
+): Promise<{ built: BuiltScenario } & OutletDetails> {
+  const result = await buildWithOutlet(scenario, load);
+  const { state, terrain, outlet } = result.built;
+  if (!outlet.path.length) return result;
+
+  // flowsim lists inactive drain cells from the outlet's neighbor to the grid edge.
+  const outletBed = state.z[outlet.index];
+  const drop = OUTLET_DRAIN_SLOPE * terrain.grid.dx;
+  for (const [offset, cell] of outlet.path.entries()) {
+    const bed = outletBed - drop * (offset + 1);
+    state.z[cell] = bed;
+    terrain.z[cell] = bed;
+  }
+  return { ...result, outletDrainSlope: OUTLET_DRAIN_SLOPE };
+}
+
+/** Keep the published outlet whenever flowsim accepts its cell. */
+async function buildWithOutlet(
   scenario: ScenarioV1, load: Loader,
 ): Promise<{ built: BuiltScenario; outletAdjustment?: FloodOutletAdjustment }> {
   try {
@@ -116,7 +137,7 @@ export async function buildFloodScenario(
   }
 }
 
-export function exportFloodResult(built: BuiltScenario, run: RunResult, outletAdjustment?: FloodOutletAdjustment) {
+export function exportFloodResult(built: BuiltScenario, run: RunResult, outlet: OutletDetails = {}) {
   // flowsim opens a numerical drain to the grid edge. Its cells are outside the catchment.
   const maxH = run.envelope.maxH.map((depth, i) => built.terrain.active[i] ? depth : 0);
   const exported = exportResult(built, { ...run, envelope: { ...run.envelope, maxH } }, {
@@ -124,5 +145,5 @@ export function exportFloodResult(built: BuiltScenario, run: RunResult, outletAd
     commit: es.debris.flood.unverified,
     verificationReport: { schemaVersion: 1, commitSha: es.debris.flood.unverified },
   });
-  return { ...exported, json: { ...exported.json, ...(outletAdjustment && { outletAdjustment }) } };
+  return { ...exported, json: { ...exported.json, ...outlet } };
 }

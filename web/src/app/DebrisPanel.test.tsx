@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { rankCatchments, type CatchmentCollection, type DebrisPeaks } from "../layers/debrisCatchments";
@@ -27,10 +27,18 @@ test("ranked list, selectors and fixed caveats are shown without a selection", (
   expect(screen.getByTestId("debris-cn-hsg-c")).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByTestId("debris-scenario-label")).toHaveTextContent("Escenarios de CN (TR-55), no medidos");
   const caveats = screen.getByTestId("debris-caveats");
-  for (const txt of ["piso de IMERG", "sin verificar", "TR-55", "bardas patagónicas", "No es un sistema de alerta oficial"])
-    expect(caveats).toHaveTextContent(txt);
+  for (const txt of ["sin verificar", "TR-55", "bardas patagónicas", "No es un sistema de alerta oficial"]) {
+    expect(within(caveats).getAllByText(txt, { exact: false })[0]).toBeVisible();
+  }
+  expect(screen.getByTestId("debris-source")).not.toBeVisible();
+  expect(screen.getByTestId("debris-rain-note")).not.toBeVisible();
+  fireEvent.click(screen.getByText("Fuentes y notas"));
+  expect(screen.getByTestId("debris-source")).toBeVisible();
   expect(screen.getByTestId("debris-source")).toHaveTextContent("Fuente X");
   expect(screen.getByTestId("debris-source")).toHaveTextContent("2000/01");
+  fireEvent.click(screen.getByText("Ver notas"));
+  expect(screen.getByTestId("debris-rain-note")).toBeVisible();
+  expect(screen.getByTestId("debris-cn-note")).toBeVisible();
 });
 
 test("planar-flow catchments are not ranked; the toggle announces their count and calls back", () => {

@@ -1,3 +1,4 @@
+import { Disclosure } from "./Disclosure";
 import { useEffect, useState } from "react";
 import { es } from "../i18n/es";
 import { formatUtc } from "../layers/arEvents";
@@ -143,6 +144,11 @@ export function ConvectionReplay({ state }: ConvectionReplayProps) {
       <div className="conv-replay-side">
         <h4 id="replay-title">{es.convection.replayTitle}</h4>
         <Controls s={state} />
+        <Disclosure label={es.disclosure.sources}>
+          <p className="conv-note" data-testid="compare-source">
+            {es.convection.stationSource(cmp.station.source)}
+          </p>
+        </Disclosure>
       </div>
       <dl className="kv conv-readout" data-testid="compare-readout">
         <dt>{es.convection.imerg(cmp.window)}</dt>
@@ -163,12 +169,7 @@ export function ConvectionReplay({ state }: ConvectionReplayProps) {
         </dd>
       </dl>
       <figure className="conv-replay-chart">
-        <div className="conv-replay-head">
-          <h4>{es.convection.compareTitle}</h4>
-          <span className="conv-note" data-testid="compare-source">
-            {es.convection.stationSource(cmp.station.source)}
-          </span>
-        </div>
+        <h4>{es.convection.compareTitle}</h4>
         <div className="conv-replay-plot" ref={ref}>
           <CompareChart replay={replay} w={w} h={h} cursorMs={state.cursorMs} />
         </div>

@@ -1,0 +1,32 @@
+import { expect, setLayer, test } from "./fixtures/test";
+
+test("context disclosures keep the extrapolation visible and reset on layer and event changes", async ({ page }) => {
+  await page.goto("/");
+  await setLayer(page, "convection-idf");
+  const notes = page.getByTestId("conv-notes");
+  const summary = notes.locator(":scope > summary");
+  const replay = page.getByTestId("convection-replay").locator("details");
+  const extrapolation = page.getByTestId("idf-extrapolation");
+  await expect(extrapolation).toBeAttached();
+  expect(await extrapolation.evaluate((line) => line.checkVisibility())).toBe(true);
+  await expect(summary).toHaveAccessibleName("Fuentes y notas");
+  expect(await summary.evaluate((row) => row.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await expect(summary.locator("a, button, input, select, [tabindex]")).toHaveCount(0);
+  await expect(notes).not.toHaveAttribute("open", "");
+  await expect(replay).not.toHaveAttribute("open", "");
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await expect(notes).toHaveAttribute("open", "");
+  await expect(replay).not.toHaveAttribute("open", "");
+  await replay.locator("summary").focus();
+  await page.keyboard.press("Space");
+  await expect(replay).toHaveAttribute("open", "");
+  await expect(notes).toHaveAttribute("open", "");
+  await setLayer(page, "ar-events");
+  await expect(replay).not.toHaveAttribute("open", "");
+  const sources = page.getByTestId("inspector-meta").locator("..").locator("..");
+  await sources.locator(":scope > summary").click();
+  await expect(sources).toHaveAttribute("open", "");
+  await page.getByTestId("timeline-event-AR-2000-002").click();
+  await expect(sources).not.toHaveAttribute("open", "");
+});
