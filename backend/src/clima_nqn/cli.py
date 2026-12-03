@@ -101,6 +101,15 @@ def dem_build(
     typer.echo(f"{path.stat().st_size / 1e6:.2f} MB -> {path}")
 
 
+@dem_app.command("tiles")
+def dem_tiles(
+    raw: Annotated[Path, typer.Option(help="Raw tile directory.")] = dem.RAW_DIR,
+    out: Annotated[Path, typer.Option(help="Existing relief layer directory.")] = dem.OUT_DIR,
+) -> None:
+    """Build the two bordered relief tile levels and add their index to the layer."""
+    typer.echo(dem.build_relief_tiles(raw, out))
+
+
 debris_app = typer.Typer(help="Debris flows (phase 4).")
 app.add_typer(debris_app, name="debris")
 

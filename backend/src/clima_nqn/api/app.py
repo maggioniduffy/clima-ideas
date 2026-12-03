@@ -6,7 +6,13 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
 from clima_nqn.layers.manifest import LayerManifest, discover_layers, load_layer
-from clima_nqn.publish import flood_files, is_flood_path
+from clima_nqn.publish import (
+    RELIEF_INDEX,
+    flood_files,
+    is_flood_path,
+    is_relief_tile_path,
+    relief_tile_files,
+)
 
 # <repo>/backend/src/clima_nqn/api/app.py -> parents[4] == <repo>
 _FRAME_ID = re.compile(r"^[A-Za-z0-9_-]+$")
@@ -44,6 +50,9 @@ def create_app(data_root: Path | None = None) -> FastAPI:
         if is_flood_path(name):
             if name not in flood_files(folder):
                 raise HTTPException(status_code=404, detail=f"file not in flood indexes: {name}")
+        elif layer_id == "relief" and is_relief_tile_path(name):
+            if RELIEF_INDEX not in manifest.files or name not in relief_tile_files(folder, name):
+                raise HTTPException(status_code=404, detail=f"file not in relief tile index: {name}")
         elif name not in manifest.files:
             raise HTTPException(status_code=404, detail=f"file not in manifest: {name}")
         path = folder / name

@@ -1,17 +1,24 @@
-"""Relief layer: Copernicus DEM GLO-30 decimated to a Float32 point cloud."""
+"""Relief layer: Copernicus DEM GLO-30 point cloud and multiresolution tiles."""
 
+import ctypes
 import json
 import math
+import os
+import sys
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import httpx
 import numpy as np
 from rasterio.enums import Resampling
 
 from clima_nqn.io import era5
-from clima_nqn.layers.manifest import LayerManifest
+from clima_nqn.layers.manifest import MANIFEST_NAME, LayerManifest, load_manifest
+from clima_nqn.publish import RELIEF_INDEX
 from clima_nqn.stages.ar.catalog import _points_in_polygon
 
 BUCKET_URL = "https://copernicus-dem-30m.s3.amazonaws.com"
@@ -34,6 +41,10 @@ NEUQUEN_BBOX = (_W, _S, _E, _N)
 DEFAULT_STEP = 1 / 66
 MAX_BYTES = 15_000_000
 STRIDE = 3
+_SOURCE_SIZE = 3600
+_CORE_SIZE = 225
+_TILE_NODATA = -32768
+_LEVELS = (("1", 16), ("2", 4))
 
 # backend/src/clima_nqn/io/dem.py -> repo root is parents[4]
 _DATA = Path(__file__).resolve().parents[4] / "data"
@@ -64,6 +75,17 @@ def tiles_for_bbox(bbox: tuple[float, float, float, float]) -> list[tuple[int, i
 
 def _absent_marker(path: Path) -> Path:
     return path.with_suffix(".404")
+
+
+def _source_tiles(
+    raw_dir: Path, bbox: tuple[float, float, float, float]
+) -> Iterator[tuple[int, int, Path]]:
+    for lat, lon in tiles_for_bbox(bbox):
+        path = raw_dir / f"{tile_name(lat, lon)}.tif"
+        if path.exists():
+            yield lat, lon, path
+        elif not _absent_marker(path).exists():
+            raise FileNotFoundError(f"missing tile {path}; run `clima-nqn dem fetch`")
 
 
 def fetch_tiles(
@@ -163,6 +185,23 @@ def clip_polygon(pts: np.ndarray, ring: list[tuple[float, float]]) -> np.ndarray
     return pts[keep]
 
 
+@contextmanager
+def _lock_layer_directory(folder: Path) -> Iterator[None]:
+    """Serialize the tile swap and manifest writers on POSIX."""
+    if os.name != "posix":
+        yield
+        return
+
+    from fcntl import LOCK_EX, flock
+
+    fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        flock(fd, LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
 def write_relief(
     pts: np.ndarray, out_dir: Path, bbox: tuple[float, float, float, float], step: float
 ) -> Path:
@@ -184,17 +223,21 @@ def write_relief(
         "step": step,
     }
     (out_dir / "relief.meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
-    manifest = LayerManifest(
-        id="relief",
-        title="Relieve",
-        kind="points",
-        source=SOURCE,
-        period=PERIOD,
-        license=LICENSE,
-        updated_at=datetime.now(UTC),
-        files=["relief.bin", "relief.meta.json"],
-    )
-    (out_dir / "manifest.json").write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
+    with _lock_layer_directory(out_dir):
+        files = ["relief.bin", "relief.meta.json"]
+        if (out_dir / RELIEF_INDEX).is_file():
+            files.append(RELIEF_INDEX)
+        manifest = LayerManifest(
+            id="relief",
+            title="Relieve",
+            kind="points",
+            source=SOURCE,
+            period=PERIOD,
+            license=LICENSE,
+            updated_at=datetime.now(UTC),
+            files=files,
+        )
+        (out_dir / MANIFEST_NAME).write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
     return bin_path
 
 
@@ -214,14 +257,175 @@ def build_relief(
     import rasterio
 
     chunks = []
-    for lat, lon in tiles_for_bbox(bbox):
-        path = raw_dir / f"{tile_name(lat, lon)}.tif"
-        if not path.exists():
-            if _absent_marker(path).exists():
-                continue
-            raise FileNotFoundError(f"missing tile {path}; run `clima-nqn dem fetch`")
+    for _, _, path in _source_tiles(raw_dir, bbox):
         with rasterio.open(path) as ds:
             pts = clip_bbox(decimate_tile(ds, step), bbox)
             chunks.append(pts if clip_ring is None else clip_polygon(pts, clip_ring))
     pts = np.concatenate(chunks) if chunks else np.empty((0, 3), dtype=np.float32)
     return write_relief(pts, out_dir, bbox, step)
+
+
+def _source_offset(ds, lat: int, lon: int) -> tuple[float, float]:
+    transform = ds.transform
+    if (
+        (ds.width, ds.height) != (_SOURCE_SIZE, _SOURCE_SIZE)
+        or ds.crs != "EPSG:4326"
+        or transform.b != 0
+        or transform.d != 0
+        or not math.isclose(transform.a, 1 / _SOURCE_SIZE, abs_tol=1e-12)
+        or not math.isclose(transform.e, -1 / _SOURCE_SIZE, abs_tol=1e-12)
+    ):
+        raise ValueError(f"expected a north-up GLO-30 tile: {ds.name}")
+    return transform.c - lon, transform.f - (lat + 1)
+
+
+def _reduce_source(ds) -> dict[str, np.ndarray]:
+    """Read the source in strips aligned to both reduction block sizes."""
+    from rasterio.windows import Window
+
+    reduced = {
+        level: np.full((_SOURCE_SIZE // block, _SOURCE_SIZE // block), _TILE_NODATA, dtype="<i2")
+        for level, block in _LEVELS
+    }
+    for y in range(0, _SOURCE_SIZE, 256):
+        height = min(256, _SOURCE_SIZE - y)
+        strip = ds.read(1, window=Window(0, y, _SOURCE_SIZE, height), masked=True)
+        valid = np.isfinite(strip.data) & ~np.ma.getmaskarray(strip)
+        for level, block in _LEVELS:
+            shape = (height // block, block, _SOURCE_SIZE // block, block)
+            mask = valid.reshape(shape)
+            counts = mask.sum(axis=(1, 3))
+            sums = strip.data.reshape(shape).sum(axis=(1, 3), where=mask, dtype=np.float64)
+            nonempty = counts > 0
+            np.divide(sums, counts, out=sums, where=nonempty)
+            np.rint(sums, out=sums)
+            means = sums[nonempty]
+            if (means <= _TILE_NODATA).any() or (means > 32767).any():
+                raise ValueError(f"elevation does not fit Int16 in {ds.name}")
+            output = reduced[level][y // block : (y + height) // block]
+            output[nonempty] = means
+    return reduced
+
+
+def _write_level(
+    staging: Path, sources: dict[tuple[int, int], Path], level: str, block: int
+) -> list[str]:
+    samples = _SOURCE_SIZE // block
+    pieces = samples // _CORE_SIZE
+    (staging / "tiles" / level).mkdir(parents=True)
+    files = []
+    # The center is a reduced degree. Its eight surrounding slices come from adjacent degrees.
+    destinations = (slice(0, 1), slice(1, -1), slice(-1, None))
+    source_edges = (slice(-1, None), slice(None), slice(0, 1))
+    for tile_row, tile_col in sources:
+        padded = np.full((samples + 2, samples + 2), _TILE_NODATA, dtype="<i2")
+        for y in range(3):
+            for x in range(3):
+                neighbor = sources.get((tile_row + y - 1, tile_col + x - 1))
+                if neighbor is not None:
+                    grid = np.load(neighbor / f"{level}.npy", mmap_mode="r")
+                    padded[destinations[y], destinations[x]] = grid[source_edges[y], source_edges[x]]
+                    del grid
+        for row in range(pieces):
+            for col in range(pieces):
+                y, x = row * _CORE_SIZE, col * _CORE_SIZE
+                tile = padded[y : y + _CORE_SIZE + 2, x : x + _CORE_SIZE + 2]
+                if (tile[1:-1, 1:-1] != _TILE_NODATA).any():
+                    name = f"tiles/{level}/{tile_col * pieces + col}_{tile_row * pieces + row}.bin"
+                    tile.tofile(staging / name)
+                    files.append(name)
+    return sorted(files)
+
+
+def _exchange_directories(first: Path, second: Path) -> None:
+    """Swap same-filesystem directories in one rename so the active index never disappears."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    first_path, second_path = os.fsencode(first), os.fsencode(second)
+    if sys.platform == "linux" and hasattr(libc, "renameat2"):
+        result = libc.renameat2(-100, first_path, -100, second_path, 2)  # AT_FDCWD, RENAME_EXCHANGE
+    elif sys.platform == "darwin":
+        result = libc.renamex_np(first_path, second_path, 2)  # RENAME_SWAP
+    else:
+        raise OSError("replacing relief tiles requires atomic directory exchange")
+    if result:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error), first, None, second)
+
+
+def _install_tiles(staging: Path, out_dir: Path, manifest: LayerManifest) -> None:
+    active = out_dir / "tiles"
+    candidate = staging / "tiles"
+    staged_manifest = staging / MANIFEST_NAME
+    if RELIEF_INDEX not in manifest.files:
+        manifest.files.append(RELIEF_INDEX)
+        staged_manifest.write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
+
+    replacing = active.exists() or active.is_symlink()
+    if replacing:
+        _exchange_directories(candidate, active)
+    else:
+        candidate.rename(active)
+    try:
+        if staged_manifest.is_file():
+            staged_manifest.replace(out_dir / MANIFEST_NAME)
+    except OSError:
+        if replacing:
+            _exchange_directories(candidate, active)
+        else:
+            active.rename(candidate)
+        raise
+
+
+def build_relief_tiles(
+    raw_dir: Path = RAW_DIR,
+    out_dir: Path = OUT_DIR,
+    bbox: tuple[float, float, float, float] = NEUQUEN_BBOX,
+) -> Path:
+    """Build the bordered pyramids for the source degrees covering bbox."""
+    import rasterio
+
+    manifest = load_manifest(out_dir / MANIFEST_NAME)
+    if manifest.id != "relief":
+        raise ValueError(f"expected a relief layer in {out_dir}")
+    west, south, east, north = bbox
+    if not west < east or not south < north:
+        raise ValueError("bbox must have positive width and height")
+    west, south, east, north = math.floor(west), math.floor(south), math.ceil(east), math.ceil(north)
+    with TemporaryDirectory(prefix=".relief-tiles-", dir=out_dir) as tmp:
+        staging = Path(tmp)
+        sources = {}
+        offset = None
+        with rasterio.Env(GDAL_CACHEMAX=32 * 1024**2):
+            for lat, lon, path in _source_tiles(raw_dir, bbox):
+                with rasterio.open(path) as ds:
+                    current_offset = _source_offset(ds, lat, lon)
+                    if offset is None:
+                        offset = current_offset
+                    elif not np.allclose(offset, current_offset, rtol=0, atol=1e-9):
+                        raise ValueError(f"source tile does not align with the relief grid: {path}")
+                    grids = _reduce_source(ds)
+                row, col = north - lat - 1, lon - west
+                source = staging / f"{row}_{col}"
+                source.mkdir()
+                for level, grid in grids.items():
+                    np.save(source / f"{level}.npy", grid)
+                sources[row, col] = source
+                del grids, grid
+        if offset is None:
+            offset = (-0.5 / _SOURCE_SIZE, 0.5 / _SOURCE_SIZE)
+        levels = []
+        for level, block in _LEVELS:
+            pieces = _SOURCE_SIZE // block // _CORE_SIZE
+            levels.append({
+                "id": level, "step": block / _SOURCE_SIZE, "span": 1 / pieces,
+                "cols": (east - west) * pieces, "rows": (north - south) * pieces,
+                "files": _write_level(staging, sources, level, block),
+            })
+        index = {
+            "version": 1, "origin": [west + offset[0], north + offset[1]],
+            "core": _CORE_SIZE, "border": 1, "nodata": _TILE_NODATA, "levels": levels,
+        }
+        (staging / RELIEF_INDEX).write_text(json.dumps(index), encoding="utf-8")
+        with _lock_layer_directory(out_dir):
+            _install_tiles(staging, out_dir, load_manifest(out_dir / MANIFEST_NAME))
+    return out_dir / RELIEF_INDEX
