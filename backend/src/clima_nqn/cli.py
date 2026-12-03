@@ -164,6 +164,23 @@ def debris_flowsim_inputs(
     typer.echo(path)
 
 
+@debris_app.command("flood-select")
+def debris_flood_select(
+    source: Annotated[Path, typer.Option(help="Capa debris-catchments con las simulaciones completas.")],
+    out: Annotated[Path, typer.Option(help="Nuevo directorio para la capa seleccionada.")],
+    ids: Annotated[str, typer.Option(help="IDs de cuenca separados por comas.")],
+) -> None:
+    """Copia las simulaciones seleccionadas de una capa debris-catchments."""
+    from clima_nqn.stages.debris.flood_select import select_flood
+
+    try:
+        select_flood(source, out, ids)
+    except (KeyError, OSError, TypeError, ValueError) as exc:
+        typer.echo(f"No se pudo seleccionar las simulaciones: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(out)
+
+
 flow_app = typer.Typer(help="Daily streamflow from SNIH (phase 2).")
 app.add_typer(flow_app, name="flow")
 
