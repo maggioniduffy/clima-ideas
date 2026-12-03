@@ -1,0 +1,189 @@
+name: Publicar aluviones
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: ID de la ejecución de simulaciones
+        required: true
+        type: string
+      ids:
+        description: IDs de cuenca separados por comas
+        required: true
+        type: string
+      publish:
+        description: Subir los archivos tras la vista previa
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  PUBLIC_DATA_URL: https://pub-89e22e4a31da4ba2bde9dd24522147a9.r2.dev
+  SELECTED_ROOT: ${{ github.workspace }}/flowsim-selected
+
+jobs:
+  preview:
+    name: Preparar y mostrar los archivos
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    outputs:
+      selected_artifact: ${{ steps.selected.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validar los parámetros
+        env:
+          RUN_ID: ${{ inputs.run_id }}
+          CATCHMENT_IDS: ${{ inputs.ids }}
+        run: |
+          if [[ ! "$RUN_ID" =~ ^[0-9]+$ || ! "$CATCHMENT_IDS" =~ ^[0-9]+(,[0-9]+)*$ ]]; then
+            echo "Ingresa un ID de ejecución numérico e IDs de cuenca separados por comas." >&2
+            exit 1
+          fi
+      - name: Buscar el artefacto final en una ejecución exitosa de main
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID"
+          attempt=$(gh api "$endpoint" | jq -er --arg repo "$GITHUB_REPOSITORY" '
+            select(.path == ".github/workflows/flowsim-batch.yml"
+              and .head_branch == "main" and .status == "completed" and .conclusion == "success"
+              and .repository.full_name == $repo and .head_repository.full_name == $repo)
+            | .run_attempt | select(type == "number" and . >= 1)
+          ') || { echo "Se requiere una ejecución exitosa de flowsim-batch.yml en main de este repositorio." >&2; exit 1; }
+
+          artifact_id=$(gh api --paginate --slurp "$endpoint/artifacts?per_page=100" |
+            jq -er --argjson attempt "$attempt" '
+              [
+                .[].artifacts[]
+                | select(.name | test("^debris-catchments-flowsim-attempt-[1-9][0-9]*$"))
+                | . + {attempt: (.name | split("-") | last | tonumber)}
+                | select(.attempt <= $attempt)
+              ]
+              | group_by(.attempt) | last
+              | select(length == 1) | .[0]
+              | select(.expired == false) | .id | select(type == "number" and . > 0)
+            ') || { echo "El último intento con artefactos finales debe tener un único artefacto vigente." >&2; exit 1; }
+          printf 'artifact_id=%s\n' "$artifact_id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v7
+        with:
+          artifact-ids: ${{ steps.source.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run_id }}
+          path: ${{ runner.temp }}/flowsim-source
+          merge-multiple: true
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: Seleccionar cuencas, comparar datos públicos y mostrar la lista
+        env:
+          CATCHMENT_IDS: ${{ inputs.ids }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$SELECTED_ROOT"
+          uv run clima-nqn debris flood-select --source "$RUNNER_TEMP/flowsim-source" \
+            --out "$SELECTED_ROOT/debris-catchments" --ids "$CATCHMENT_IDS"
+          for name in catchments.geojson peaks.json; do
+            curl --fail --silent --show-error --max-time 60 \
+              "$PUBLIC_DATA_URL/debris-catchments/$name" -o "$RUNNER_TEMP/live-$name"
+            if ! cmp -s "$RUNNER_TEMP/live-$name" "$SELECTED_ROOT/debris-catchments/$name"; then
+              printf 'El archivo %s difiere de la versión pública.\n' "$name" >&2
+              exit 1
+            fi
+          done
+          uv run clima-nqn publish --root "$SELECTED_ROOT" --layer debris-catchments --dry-run |
+            tee "$RUNNER_TEMP/flowsim-upload-list.txt"
+          {
+            printf '## Archivos previstos para la publicación\n\n````text\n'
+            cat "$RUNNER_TEMP/flowsim-upload-list.txt"
+            printf '````\n\nLa publicación también actualiza la entrada de esta capa en `layers.json`.\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: inputs.publish && github.ref == 'refs/heads/main'
+        id: selected
+        with:
+          name: flowsim-selection-attempt-${{ github.run_attempt }}
+          path: ${{ env.SELECTED_ROOT }}/debris-catchments/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    name: Publicar en R2 y verificar
+    needs: preview
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    concurrency:
+      group: forecast-daily
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          artifact-ids: ${{ needs.preview.outputs.selected_artifact }}
+          path: ${{ env.SELECTED_ROOT }}/debris-catchments
+          merge-multiple: true
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: Subir la capa y actualizar el catálogo
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET || 'nqn' }}
+        run: uv run clima-nqn publish --root "$SELECTED_ROOT" --layer debris-catchments
+      - name: Verificar los archivos públicos
+        run: |
+          set -euo pipefail
+          layer=debris-catchments
+          maxh=$(jq -er '.runs[0].maxh' "$SELECTED_ROOT/$layer/flood/results.json")
+
+          fetch_public() {
+            curl --fail --silent --show-error --globoff --max-time 25 \
+              "$PUBLIC_DATA_URL/$1?publish=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt" \
+              -o "$RUNNER_TEMP/flowsim-public-check"
+          }
+
+          for attempt in 1 2 3 4 5; do
+            verified=true
+            for file in flood/index.json flood/results.json "$maxh"; do
+              if ! fetch_public "$layer/$file" ||
+                ! cmp -s "$RUNNER_TEMP/flowsim-public-check" "$SELECTED_ROOT/$layer/$file"; then
+                printf 'Los bytes públicos de %s aún difieren o no están disponibles.\n' "$file" >&2
+                verified=false
+              fi
+            done
+            if ! fetch_public layers.json || ! jq -e --arg layer "$layer" '
+              [ .[] | select(.id == $layer) ] | length == 1
+            ' "$RUNNER_TEMP/flowsim-public-check" > /dev/null; then
+              echo "El catálogo público aún no contiene exactamente una entrada de la capa." >&2
+              verified=false
+            fi
+            if [[ "$verified" == true ]]; then
+              echo "Archivos públicos verificados."
+              exit 0
+            fi
+            if (( attempt < 5 )); then
+              sleep "$((attempt * 3))"
+            fi
+          done
+          exit 1
