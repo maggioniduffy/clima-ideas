@@ -127,15 +127,21 @@ test("debris: precomputed and live flood extents for a synthetic catchment", asy
   await notes.getByText("Notas del modelo").click();
   await expect(notes.getByText(/Manning n = 0,035/)).toBeVisible();
 
+  const simulate = flood.getByRole("button", { name: "Simular" });
+  await simulate.click();
+  await expect(flood.getByTestId("debris-flood-mode")).toHaveText(/^En vivo · (CPU|GPU)$/, { timeout: 20_000 });
+  await expect(canvas).toHaveAttribute("data-deck-layers", /debris-flood/);
+  await expect(simulate).toBeVisible();
+
   await page.getByTestId("debris-t-5").click();
   await expect(canvas).not.toHaveAttribute("data-deck-layers", /debris-flood/);
-  await flood.getByRole("button", { name: "Simular" }).click();
+  await simulate.click();
   await expect(flood.getByTestId("debris-flood-mode")).toContainText("En vivo", { timeout: 20_000 });
   await expect(drainSlope).toBeVisible();
   await expect(canvas).toHaveAttribute("data-deck-layers", /debris-flood/);
 
   await page.getByTestId("debris-t-100").click();
-  await flood.getByRole("button", { name: "Simular" }).click();
+  await simulate.click();
   await expect(flood.getByText(/^Simulando en/)).toBeVisible();
   await page.getByTestId("debris-t-10").click();
   await expect(flood.getByTestId("debris-flood-mode")).toHaveText("Precalculada · CPU");

@@ -11,17 +11,21 @@ import type { CatchmentFeature } from "./debrisCatchments";
 const INDEX = "flood/index.json";
 const RESULTS = "flood/results.json";
 
+type ResultOutcome = {
+  status: "result"; mode: "precomputed" | "live"; data: FloodData; bounds: FloodQuad; outletMaxH?: number;
+};
+
 type Outcome =
   | { status: "unavailable" | "loading" | "choose" | "ready" | "cancelled" | "failed" }
   | ({ status: "running" } & Partial<FloodProgress>)
-  | { status: "result"; mode: "precomputed" | "live"; data: FloodData; bounds: FloodQuad; outletMaxH?: number };
+  | ResultOutcome;
 
 export type DebrisFloodState = { notes?: string[] } & (
   | { status: "unavailable" | "loading" | "choose" }
   | { status: "ready" | "cancelled"; run: () => void }
   | { status: "failed"; run?: () => void }
   | ({ status: "running"; cancel: () => void } & Partial<FloodProgress>)
-  | { status: "result"; mode: "precomputed" | "live"; result: FloodResult; outletMaxH?: number }
+  | { status: "result"; mode: "precomputed" | "live"; result: FloodResult; outletMaxH?: number; run?: () => void; liveFailed?: boolean }
 );
 
 type Catalog = { index: FloodIndex; results: FloodResultsIndex["runs"] };
@@ -33,6 +37,7 @@ export function useDebrisFlood(layer: LayerManifest | undefined, active: boolean
   const hasResults = !!layer?.files.includes(RESULTS);
   const catalogKey = hasIndex ? JSON.stringify([layerId, layer?.updated_at, hasResults]) : null;
   const [loaded, setLoaded] = useState<{ key: string; catalog?: Catalog | null; notes?: string[] }>();
+  const [precomputed, setPrecomputed] = useState<{ selection: Selection; outcome: ResultOutcome | { status: "failed" } }>();
   const [view, setView] = useState<{ selection: Selection; outcome: Outcome }>();
   const pending = useRef<AbortController | null>(null);
   const theme = useTheme();
@@ -68,7 +73,9 @@ export function useDebrisFlood(layer: LayerManifest | undefined, active: boolean
   ), [catalog, layerId, catchment, t, cn]);
   const id = catchment ? String(catchment.properties.id) : null;
   const match = selection?.catalog.results.find((run) => run.id === id && Number(run.t) === t && run.cn === cn);
-  const canRun = !!selection && id !== null && selection.catalog.index.ids.includes(id) && !match;
+  const saved = precomputed?.selection === selection ? precomputed.outcome : undefined;
+  const canRun = !!selection && id !== null && selection.catalog.index.ids.includes(id)
+    && (!match || saved?.status === "result");
 
   useEffect(() => {
     if (selection && match) {
@@ -87,22 +94,23 @@ export function useDebrisFlood(layer: LayerManifest | undefined, active: boolean
           }
           const data = { result, maxH: readSideFile(result.maxH, bytes) };
           const [bounds, outletMaxH] = await Promise.all([floodBounds(result.grid), floodOutletMax(data)]);
-          if (!controller.signal.aborted) setView({
+          if (!controller.signal.aborted) setPrecomputed({
             selection, outcome: { status: "result", mode: "precomputed", data, bounds, outletMaxH },
           });
         } catch {
-          if (!controller.signal.aborted) setView({ selection, outcome: { status: "failed" } });
+          if (!controller.signal.aborted) setPrecomputed({ selection, outcome: { status: "failed" } });
           controller.abort();
         }
       };
       void load();
       return () => controller.abort();
     }
-    return () => {
-      pending.current?.abort();
-      pending.current = null;
-    };
   }, [selection, match]);
+
+  useEffect(() => () => {
+    pending.current?.abort();
+    pending.current = null;
+  }, [selection]);
 
   async function run() {
     if (!selection || !id || !canRun || pending.current) return;
@@ -138,14 +146,18 @@ export function useDebrisFlood(layer: LayerManifest | undefined, active: boolean
     if (selection) setView({ selection, outcome: { status: "cancelled" } });
   }
 
-  const outcome: Outcome = view && view.selection === selection ? view.outcome
-    : !hasIndex ? { status: "unavailable" }
-    : catalog === undefined ? { status: "loading" }
-    : catalog === null ? { status: "failed" }
-    : !selection ? { status: "choose" }
-    : match ? { status: "loading" }
-    : canRun ? { status: "ready" }
-    : { status: "unavailable" };
+  const live = view?.selection === selection ? view.outcome : undefined;
+  const restoreSaved = saved?.status === "result" && (live?.status === "cancelled" || live?.status === "failed");
+  const outcome: Outcome = (restoreSaved ? saved : live ?? saved)
+    ?? (
+      !hasIndex ? { status: "unavailable" }
+      : catalog === undefined ? { status: "loading" }
+      : catalog === null ? { status: "failed" }
+      : !selection ? { status: "choose" }
+      : match ? { status: "loading" }
+      : canRun ? { status: "ready" }
+      : { status: "unavailable" }
+    );
 
   const overlay = outcome.status === "result" ? outcome : null;
   const deckLayer = useMemo(() => {
@@ -162,6 +174,8 @@ export function useDebrisFlood(layer: LayerManifest | undefined, active: boolean
   let state: DebrisFloodState;
   if (outcome.status === "result") state = {
     status: "result", mode: outcome.mode, result: outcome.data.result, outletMaxH: outcome.outletMaxH,
+    run: canRun ? run : undefined,
+    liveFailed: restoreSaved && live?.status === "failed",
   };
   else if (outcome.status === "running") state = { ...outcome, cancel };
   else if (outcome.status === "ready" || outcome.status === "cancelled") state = { ...outcome, run };

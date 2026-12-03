@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { DebrisFlood } from "./DebrisFlood";
 import type { FloodResult } from "../flowsim/result";
+import type { DebrisFloodState } from "../layers/useDebrisFlood";
 
 const result = {
   verificationStatus: "verificación desde archivo",
@@ -96,6 +97,16 @@ test("live controls expose progress, cancel, retry, and failure", () => {
   expect(screen.getByRole("button", { name: "Simular" })).toBeVisible();
   rerender(<DebrisFlood state={{ status: "failed", run }} />);
   expect(screen.getByText("No se pudo cargar o ejecutar la simulación.")).toBeVisible();
+});
+
+test("a failed live run shows the precomputed details, failure message and retry together", () => {
+  const run = vi.fn();
+  const state = { status: "result", mode: "precomputed", result, run, liveFailed: true } as const;
+  render(<DebrisFlood state={state satisfies DebrisFloodState} />);
+  expect(screen.getByText("Precalculada · GPU")).toBeVisible();
+  expect(screen.getByRole("status")).toHaveTextContent("No se pudo cargar o ejecutar la simulación.");
+  fireEvent.click(screen.getByRole("button", { name: "Simular" }));
+  expect(run).toHaveBeenCalledOnce();
 });
 
 test("the drain slope assumption is visible on new results and absent on legacy results", () => {

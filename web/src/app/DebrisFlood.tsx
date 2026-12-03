@@ -65,7 +65,8 @@ export function DebrisFlood({ state }: { state: DebrisFloodState }) {
   const run = "run" in state ? state.run : undefined;
   const message = status === "running"
     ? (state.backend ? copy.simulating(state.backend) : copy.preparing)
-    : status === "result" || status === "ready" ? null : copy[status];
+    : status === "result" ? (state.liveFailed ? copy.failed : null)
+    : status === "ready" ? null : copy[status];
   const notes = state.notes?.filter((note) => status === "result" || note !== copy.verification);
 
   return (
