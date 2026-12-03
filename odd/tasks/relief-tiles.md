@@ -21,9 +21,9 @@ Delivery: two chained PRs (R1 backend, R2 web); push and PRs only after asking. 
 
 - [x] R1 backend: S2, S3, S4. Delegated (Codex, role override).
 - [x] R2 web: S1, S2 (reading), S5, S6, S7. Delegated (Codex, role override; parallel with R1, disjoint files).
-- [ ] R3 real data and screenshots: S8. Delegated (Codex).
-- [ ] R4 independent read-only check: S1-S8. Delegated (gpt-6.1-terra). Risk item 3 (what R2 and the API serve).
-- [ ] R5 upload to R2: asks the user first.
+- [x] R3 real data and screenshots: S8. Parent (the delegated run stopped on heat). "Ambos" checked live only.
+- [x] R4 (partial: backend complete; web independent check unfinished) independent read-only check: S1-S8. Delegated (gpt-6.1-terra). Risk item 3 (what R2 and the API serve).
+- [x] R5 upload to R2: user approved ("PUBLISH!!!!!!"); run 47176639265.
 
 ## Log
 
@@ -31,3 +31,6 @@ Delivery: two chained PRs (R1 backend, R2 web); push and PRs only after asking. 
 - L2 Forecast about 1,200 authored lines: two chained PRs, as in the approved plan.
 - L3 (2026-12-03) R1 done `b8becc9f` (4 new tests; 93 focused; full suite 896 passed, 1 known failure). Real build: 1,190 pieces (70 + 1,120), 122.7 MB, 38 s, base relief unchanged. R2 review: base dots returned on every camera move; added S6b and reopened R2 before commit.
 - L4 (2026-12-03) R1 independent check: no defects (S2-S4; sudden process kill untested). R2 with S6b: 532 vitest, tsc, lint, build, 20 e2e (3 timed out in heat pauses and passed on rerun; 2 optional skipped).
+- L5 (2026-12-03) Web check by the parent on the real GPU: 60 frames per second in pans, longest frame 67 ms, two dot sets never visible together; base back for about 0.7 s once at zoom 9 while loading. The independent web check stopped at 93 C. PRs 64, 65, 66 (merged into main), 68 and 69.
+- L6 (2026-12-03) First hosted preview 47174486676 failed on `outlook_status: null`; fixed in PR 69. Preview 47175881794 matched the local digest `7772569891f3...`; run 47176639265 uploaded 1,194 objects. All 1,193 compared files match online; fine dots visible on the live site in "Relieve" and "Ambos" (zoom 11.3).
+- L7 (2026-12-03) Open: in "Ambos" the dots may hide the basemap; real phones unmeasured; gaps on steep slopes. CI on main: only the known `test_fixture_matches_builder` failure.

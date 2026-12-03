@@ -20,9 +20,9 @@ Núcleo: F4.1–F4.3. Extensión: F4.4 y F4.6, reabierta con flowsim sin validar
 | F4.2 ✅ | Caudal pico por SCS-CN para cada lluvia de diseño | Sonnet | Unit contra ejemplo de manual |
 | F4.3 ✅ | Capa: cuencas ordenadas por caudal pico | Sonnet | e2e: elegir cuenca e inspeccionar |
 | F4.4a ✅ | Prueba de factibilidad: motor 2D de HEC-RAS por línea de comando en Linux sobre un caso de ejemplo, y un evento neuquino con mancha o daños documentados para comparar | Opus | Informe con sí o no para cada punto; con un no, F4.4–F4.6 no se hacen |
-| F4.4 | Mancha por cuenca con flowsim (aguas someras 2D, reemplaza a HEC-RAS): DEM, tormenta y escenario por cuenca | Codex | Corrida real de una cuenca; sin comparación con un evento |
+| F4.4 ✅ | Mancha por cuenca con flowsim (aguas someras 2D, reemplaza a HEC-RAS): DEM, tormenta y escenario por cuenca | Codex | Corrida real de una cuenca; sin comparación con un evento |
 | F4.5 ✖ | Emulador U-Net: descartado (2026-11-28, usuario), flowsim corre directo | — | — |
-| F4.6 | Escenarios: período de retorno y CN, mancha precalculada y simulación en vivo | Codex | e2e del selector y la mancha |
+| F4.6 ✅ | Escenarios: período de retorno y CN, mancha precalculada y simulación en vivo | Codex | e2e del selector y la mancha |
 
 ## Entregable
 
@@ -77,8 +77,22 @@ Núcleo: mapa de cuencas por caudal pico. Extensión: mancha simulada con flowsi
   sesión solo tenía esta capa en `data/processed`. La web se desplegó desde `main` (Deploy web, corrida 4, éxito).
 - Reapertura (2026-11-28, decisión del usuario): flowsim 0.1.0 cubre el motor; la falta de un evento con mancha sigue abierta, así que
   F4.4 y F4.6 se hacen sin validar. Prueba del 2026-12-03: cuenca 184, 2 h simuladas en 9,7 s en CPU con lluvia de prueba.
+- F4.4 y F4.6, simulaciones (2026-12-03): GitHub Actions corrió 120 simulaciones (20 cuencas, 6 T, CN 85; corrida
+  47157518643, 52 min). Los archivos coinciden con sus SHA-256 y la profundidad máxima no baja al aumentar T. Nada se
+  comparó con una crecida real. El canal de salida lleva una pendiente del 1 % (supuesto, sin verificar).
+- F4.6 publicación (2026-12-03): 66 simulaciones de 11 cuencas (28, 36, 38, 43, 60, 146, 180, 184, 185, 190 y 207) en
+  R2, con «Publicar aluviones» (corrida 47173857225). A T 100, la profundidad máxima en la salida va de 0,72 a 1,54 m.
+  Los 146 archivos de `flood/` publicados coinciden con los preparados; la cuenca 184 se ve en el sitio. Quedan fuera 9
+  cuencas con resultados dudosos (ver Abierto). Cierre por decisión del usuario.
 
 ## Abierto
+
+- 9 cuencas simuladas sin publicar, por decisión del usuario (2026-12-03). En 54 y 649 el borde de la cuenca, llevado
+  a la grilla de 30 m, separa más del 99 % del área de la salida: error del modelo. En 247 y 446 el punto más profundo
+  solo se comunica con la salida subiendo 55 y 19 m por dentro del borde, y casi nada por fuera: muy probablemente la
+  misma causa. En 139 la salida está 5 m por encima del fondo. En 586, 761, 781 y 816 hay terreno bajo detrás de un
+  resalto de 2 a 5 m: puede ser un terraplén de ruta o un bajo natural, sin verificar (la consulta de rutas falló).
+- Profundidades de flowsim sin comparar con un evento real; corrida en GPU sin verificar.
 
 - F4.3: quedan unas pocas franjas cortas en el cruce RP 5–RP 7 (elongación < 15) que el criterio no atrapa.
 - F4.3: los dos criterios (D-infinito y forma) son propios y sin verificar. Falta una referencia independiente
@@ -87,5 +101,5 @@ Núcleo: mapa de cuencas por caudal pico. Extensión: mancha simulada con flowsi
 
 - HEC-RAS en Linux: sin verificar (F4.4a). Para confirmarlo hace falta permitir hec.usace.army.mil y que el usuario
   autorice bajar y correr el binario de USACE.
-- Mancha del evento de abril de 2014: buscar en UNCo, INA, municipio y Defensa Civil; sin ella la extensión no se abre.
+- Mancha del evento de abril de 2014: buscar en UNCo, INA, municipio y Defensa Civil; sin ella la mancha queda sin validar.
 - Sin inventario de aluviones: no hay ML de susceptibilidad (ver `NEUQUEN_PLAN.md`).
