@@ -92,7 +92,8 @@ Núcleo: mapa de cuencas por caudal pico. Extensión: mancha simulada con flowsi
   solo se comunica con la salida subiendo 55 y 19 m por dentro del borde, y casi nada por fuera: muy probablemente la
   misma causa. En 139 la salida está 5 m por encima del fondo. En 586, 761, 781 y 816 hay terreno bajo detrás de un
   resalto de 2 a 5 m: puede ser un terraplén de ruta o un bajo natural, sin verificar (la consulta de rutas falló).
-- Formas demasiado rectas (nota del usuario, 2026-12-03): 195 de las 486 cuencas visibles quedan con 8 lados o menos al
+- Formas demasiado rectas (notas del usuario, 2026-12-03): no son solo triángulos; también hay franjas finas,
+  paralelogramos y barras con bordes rectos, algunas aisladas a lo largo de la RP 7. 195 de las 486 cuencas visibles quedan con 8 lados o menos al
   simplificarlas a 60 m; 34 miden 0,3 km² o más. Las más chicas pueden dar positivo solo por su tamaño. La mayor es la
   446, un triángulo de 14,6 km² (prominencia 72, contra 5000–9900 de 184, 185, 207 y 146), quinta del ranking a T 100.
   Muy probablemente son artefactos del D8 en terreno plano que los criterios no atrapan. También se ven en
