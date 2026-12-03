@@ -73,9 +73,16 @@ test("debris: choose a catchment and inspect its panel", async ({ page }) => {
   await expect(caveats).toContainText("piso de IMERG");
   await expect(caveats).toContainText("TR-55");
   await expect(caveats).toContainText("bardas patagónicas");
-  await expect(caveats).toContainText("No es un sistema de alerta oficial");
+  await expect(caveats.getByText(/No es un sistema de alerta oficial/)).toBeVisible();
+  const notes = page.getByTestId("debris-notes");
+  const method = notes.getByText("Ver notas", { exact: true });
+  await expect(page.getByTestId("debris-source")).toBeHidden();
+  await notes.locator(":scope > summary").click();
+  await expect(page.getByTestId("debris-source")).toBeVisible();
   await expect(page.getByTestId("debris-source")).toContainText("2000/01–2024/25");
   await expect(page.getByTestId("debris-source")).toContainText("2021-01-01/2021-12-31");
+  await method.click();
+  await expect(page.getByTestId("debris-rain-note")).toBeVisible();
 
   // another catchment replaces the panel content
   const second = await view();
@@ -83,6 +90,9 @@ test("debris: choose a catchment and inspect its panel", async ({ page }) => {
   await expect.poll(async () => (await view()).center, { timeout: 8000 }).not.toBe(second.center);
   await expect(page.getByTestId("debris-target")).toHaveText("RP5");
   await expect(page.getByTestId("debris-area")).toContainText("12 km²");
+  await expect(page.getByTestId("debris-source")).toBeHidden();
+  await notes.locator(":scope > summary").click();
+  await expect(page.getByTestId("debris-rain-note")).toBeHidden();
 
   const overflow = await page.getByTestId("detail-card").evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
@@ -103,9 +113,14 @@ test("debris: precomputed and live flood extents for a synthetic catchment", asy
   await expect(canvas).toHaveAttribute("data-deck-layers", /debris-flood/);
   await expect(flood.getByTestId("debris-flood-mode")).toHaveText("Precalculada · CPU");
   await expect(flood.getByText("sin verificar para sitios reales", { exact: true })).toBeVisible();
-  await expect(flood.getByText("Modelo verificado con casos de referencia; sin verificar para sitios reales", { exact: true })).toBeVisible();
-  await expect(flood.getByTestId("debris-flood-provenance")).toContainText("caso sintético");
-  const notes = flood.locator("details");
+  await expect(flood.locator(":scope > p").getByText("Modelo verificado con casos de referencia; sin verificar para sitios reales", { exact: true })).toBeVisible();
+  const sources = flood.getByTestId("debris-flood-provenance");
+  await expect(sources).not.toHaveAttribute("open");
+  await sources.getByText("Fuentes y períodos", { exact: true }).click();
+  const terrain = sources.getByText(/^Fuente: Copernicus DEM GLO-30 \(ESA\)$/);
+  await terrain.click();
+  await expect(sources.getByText(/Copernicus DEM licence/).last()).toBeVisible();
+  const notes = flood.getByTestId("debris-flood-notes");
   await expect(notes).not.toHaveAttribute("open");
   await notes.getByText("Notas del modelo").click();
   await expect(notes.getByText(/Manning n = 0,035/)).toBeVisible();
@@ -121,4 +136,7 @@ test("debris: precomputed and live flood extents for a synthetic catchment", asy
   await expect(flood.getByText(/^Simulando en/)).toBeVisible();
   await page.getByTestId("debris-t-10").click();
   await expect(flood.getByTestId("debris-flood-mode")).toHaveText("Precalculada · CPU");
+
+  await page.getByTestId("debris-rank-0").click();
+  await expect(notes).not.toHaveAttribute("open");
 });

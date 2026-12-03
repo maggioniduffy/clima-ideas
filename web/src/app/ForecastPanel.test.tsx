@@ -59,6 +59,9 @@ test("summarizes a ten-day group across month and year using each day's usual ra
   expect(screen.getByTestId("forecast-group-usual")).toHaveTextContent("28 a 31 dic 2026; 1 a 6 ene 2027");
   expect(screen.getByTestId("forecast-group-below")).toHaveTextContent("—");
   expect(screen.getByTestId("forecast-group-above")).toHaveTextContent("—");
+  for (const group of ["below", "usual", "above"]) {
+    expect(screen.getByTestId(`forecast-group-${group}`).querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  }
   expect(screen.getByTestId("forecast-chart")).toHaveAccessibleName("Pronóstico y climatología");
   expect(screen.getByTestId("forecast-climatology-legend")).toHaveTextContent("diciembre 2026: 4,0 % a 8,0 %");
   expect(screen.getByTestId("forecast-climatology-legend")).toHaveTextContent("enero 2027: 12 % a 20 %");
@@ -218,7 +221,7 @@ test("the chart uses CSS tokens and the panel has no advice wording", () => {
   panel();
   const root = screen.getByTestId("forecast-panel");
   expect(root.querySelectorAll("[style]")).toHaveLength(0);
-  expect(root.querySelectorAll("svg")).toHaveLength(1);
+  expect(root.querySelectorAll("svg:not([aria-hidden])")).toHaveLength(1);
   expect(root.querySelectorAll("svg [fill], svg [stroke]")).toHaveLength(0);
   expect(root.textContent).not.toMatch(/evacu|precauci|recomend|alerta roja|peligro/i);
 });

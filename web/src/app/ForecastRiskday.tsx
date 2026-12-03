@@ -11,6 +11,11 @@ import { acrossYears, comparisonGroups, forecastValue, groupOutlook, isCapped, o
 const f = es.forecast;
 const t = f.riskday;
 const issueDate = new Intl.DateTimeFormat("es-AR", { dateStyle: "long", timeZone: "UTC" });
+const comparisonSymbols: Partial<Record<typeof comparisonGroups[number], string>> = {
+  below: "M0 0h12L6 9Z",
+  usual: "M0 0h12v3H0zM0 6h12v3H0z",
+  above: "M0 9 6 0l6 9Z",
+};
 
 export function RiskdayHeader({ issued, region }: { issued: string; region: OutlookRegion | undefined }) {
   const states = [...new Set(region?.leads.map((l) => l.estado))];
@@ -30,9 +35,17 @@ function Comparisons({ leads }: { leads: OutlookLead[] }) {
       {comparisonGroups.map((group, index) => {
         const days = groups[group];
         if (index >= 3 && !days.length) return null;
+        const symbol = comparisonSymbols[group];
         return (
           <div key={group} data-testid={`forecast-group-${group}`}>
-            <dt>{t.groups[group]}</dt>
+            <dt>
+              {symbol ? (
+                <svg className="fc-group-symbol" width="12" height="9" viewBox="0 0 12 9" aria-hidden="true">
+                  <path d={symbol} />
+                </svg>
+              ) : <span className="fc-group-dot" aria-hidden="true" />}
+              {t.groups[group]}
+            </dt>
             <dd className="fc-group-dates">{outlookDates(days, showYear) || t.emptyGroup}</dd>
           </div>
         );
