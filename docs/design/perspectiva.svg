@@ -1,0 +1,289 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 952 1600" width="952" height="1600" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif"><title>Perspectiva: panel derecho completo</title><rect width="952" height="1600" fill="#101114"/>
+<text x="24" y="34" font-size="17" fill="#F1EFE8" font-weight="600" text-anchor="start">1 · Al entrar: todo cerrado</text>
+<text x="24" y="56" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="start">Panel derecho completo, de arriba a abajo.</text>
+<rect x="24" y="72" width="440" height="996" rx="20" fill="#1B1C20" fill-opacity="1"/>
+<rect x="36" y="84" width="416" height="972" rx="16" fill="#26272C" fill-opacity="1"/>
+<text x="56" y="120" font-size="19" fill="#F1EFE8" font-weight="600" text-anchor="start">Perspectiva de día de riesgo</text>
+<rect x="332" y="132" width="100" height="26" rx="13" fill="#26272C" fill-opacity="1" stroke="#BEBCB5" stroke-width="1.5"/>
+<text x="382" y="150" font-size="13" fill="#F1EFE8" font-weight="500" text-anchor="middle">Experimental</text>
+<text x="56" y="150" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="start">Emitida el 3 de diciembre de 2026</text>
+<rect x="56" y="174" width="112" height="36" rx="18" fill="#F1EFE8" fill-opacity="1"/>
+<text x="112.0" y="197" font-size="13" fill="#101114" font-weight="500" text-anchor="middle">1–10 días</text>
+<rect x="174" y="174" width="122" height="36" rx="18" fill="#1B1C20" fill-opacity="1"/>
+<text x="235.0" y="197" font-size="13" fill="#F1EFE8" font-weight="500" text-anchor="middle">Estacional</text>
+<rect x="302" y="174" width="130" height="36" rx="18" fill="#1B1C20" fill-opacity="1"/>
+<text x="367.0" y="197" font-size="13" fill="#F1EFE8" font-weight="500" text-anchor="middle">Caudal alto</text>
+<text x="56" y="236" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">No es una alerta oficial. Ante una diferencia, siga los</text>
+<text x="56" y="254" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">avisos de <tspan text-decoration="underline">SMN</tspan>, <tspan text-decoration="underline">AIC</tspan> y <tspan text-decoration="underline">Defensa Civil</tspan>. Para usuarios</text>
+<text x="56" y="272" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">técnicos; no indica qué hacer.</text>
+<text x="56" y="310" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="start">Región</text>
+<rect x="56.0" y="320" width="121.33333333333333" height="36" rx="18" fill="#1B1C20" fill-opacity="1"/>
+<text x="116.66666666666666" y="343" font-size="12.5" fill="#F1EFE8" font-weight="500" text-anchor="middle">Cordillera norte</text>
+<rect x="183.33333333333331" y="320" width="121.33333333333333" height="36" rx="18" fill="#1B1C20" fill-opacity="1"/>
+<text x="243.99999999999997" y="343" font-size="12.5" fill="#F1EFE8" font-weight="500" text-anchor="middle">Cordillera sur</text>
+<rect x="310.66666666666663" y="320" width="121.33333333333333" height="36" rx="18" fill="#F1EFE8" fill-opacity="1"/>
+<text x="371.3333333333333" y="343" font-size="12.5" fill="#101114" font-weight="500" text-anchor="middle">Confluencia</text>
+<text x="56" y="396" font-size="24" fill="#F1EFE8" font-weight="600" text-anchor="start">Lluvia fuerte</text>
+<text x="56" y="418" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="start">3,4 mm o más en el día, promedio de la región</text>
+<path d="M56 443 l6 9 l6 -9z" fill="#BEBCB5"/>
+<text x="78" y="452" font-size="14" fill="#F1EFE8" font-weight="400" text-anchor="start">Menos probable que lo habitual</text>
+<text x="432" y="452" font-size="14" fill="#F1EFE8" font-weight="500" text-anchor="end">3, 4, 6 y 7 dic</text>
+<path d="M56 471 h12 v3 h-12z M56 477 h12 v3 h-12z" fill="#BEBCB5"/>
+<text x="78" y="480" font-size="14" fill="#F1EFE8" font-weight="400" text-anchor="start">Como lo habitual</text>
+<text x="432" y="480" font-size="14" fill="#F1EFE8" font-weight="500" text-anchor="end">8 a 12 dic</text>
+<path d="M56 508 l6 -9 l6 9z" fill="#BEBCB5"/>
+<text x="78" y="508" font-size="14" fill="#F1EFE8" font-weight="400" text-anchor="start">Más probable que lo habitual</text>
+<text x="432" y="508" font-size="14" fill="#F1EFE8" font-weight="500" text-anchor="end">5 dic</text>
+<rect x="56" y="530" width="376" height="230" rx="10" fill="#1B1C20" fill-opacity="1"/>
+<line x1="100" y1="722.0" x2="420" y2="722.0" stroke="#BEBCB5" stroke-width="1"/>
+<text x="93" y="726.0" font-size="11" fill="#BEBCB5" font-weight="400" text-anchor="end">0 %</text>
+<line x1="100" y1="678.5" x2="420" y2="678.5" stroke="#3C3D43" stroke-width="1"/>
+<text x="93" y="682.5" font-size="11" fill="#BEBCB5" font-weight="400" text-anchor="end">5 %</text>
+<line x1="100" y1="635.0" x2="420" y2="635.0" stroke="#3C3D43" stroke-width="1"/>
+<text x="93" y="639.0" font-size="11" fill="#BEBCB5" font-weight="400" text-anchor="end">10 %</text>
+<line x1="100" y1="591.5" x2="420" y2="591.5" stroke="#3C3D43" stroke-width="1"/>
+<text x="93" y="595.5" font-size="11" fill="#BEBCB5" font-weight="400" text-anchor="end">15 %</text>
+<line x1="100" y1="548.0" x2="420" y2="548.0" stroke="#3C3D43" stroke-width="1"/>
+<text x="93" y="552.0" font-size="11" fill="#BEBCB5" font-weight="400" text-anchor="end">20 %</text>
+<rect x="100" y="681.8891898848462" width="320" height="23.10460036803738" rx="0" fill="#8D8C88" fill-opacity="0.38"/>
+<line x1="100" y1="695.8064516129032" x2="420" y2="695.8064516129032" stroke="#C9C7C1" stroke-width="1.5" stroke-dasharray="5 4"/>
+<rect x="110.0" y="718.1188947291226" width="12" height="2.1729497117978553" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="116.0" cy="719.3335050135477" r="5" fill="#7FA9C6" stroke="#7FA9C6" stroke-width="2"/>
+<text x="116.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">3</text>
+<rect x="142.0" y="712.772928327856" width="12" height="3.930254289184063" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="148.0" cy="714.8069194863449" r="5" fill="#7FA9C6" stroke="#7FA9C6" stroke-width="2"/>
+<text x="148.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">4</text>
+<rect x="174.0" y="589.4669710703997" width="12" height="52.14457332360803" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="180.0" cy="620.595264211986" r="5" fill="#7FA9C6" stroke="#7FA9C6" stroke-width="2"/>
+<text x="180.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">5</text>
+<rect x="206.0" y="707.6284488676124" width="12" height="6.619537073570541" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="212.0" cy="711.1621167375663" r="5" fill="#7FA9C6" stroke="#7FA9C6" stroke-width="2"/>
+<text x="212.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">6</text>
+<rect x="238.0" y="708.919023984503" width="12" height="5.077250185855178" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="244.0" cy="711.5142821345735" r="5" fill="#7FA9C6" stroke="#7FA9C6" stroke-width="2"/>
+<text x="244.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">7</text>
+<rect x="270.0" y="703.6358036992001" width="12" height="6.856455859424614" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="276.0" cy="707.8807115047782" r="5" fill="#7FA9C6" stroke="#7FA9C6" stroke-width="2"/>
+<text x="276.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">8</text>
+<rect x="302.0" y="700.9612852059568" width="12" height="7.658946803041545" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="308.0" cy="704.8155576549518" r="5" fill="#7FA9C6" stroke="#7FA9C6" stroke-width="2"/>
+<text x="308.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">9</text>
+<rect x="334.0" y="696.5749368332706" width="12" height="9.155301847786632" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="340.0" cy="701.5752180063313" r="5" fill="#1B1C20" stroke="#7FA9C6" stroke-width="2"/>
+<text x="340.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">10</text>
+<rect x="366.0" y="691.820768147072" width="12" height="10.540618917016559" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="372.0" cy="697.5436740648852" r="5" fill="#1B1C20" stroke="#7FA9C6" stroke-width="2"/>
+<text x="372.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">11</text>
+<rect x="398.0" y="666.2306909277803" width="12" height="18.12820622043739" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="404.0" cy="675.4066368027577" r="5" fill="#1B1C20" stroke="#7FA9C6" stroke-width="2"/>
+<text x="404.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">12</text>
+<text x="100" y="756" font-size="11" fill="#BEBCB5" font-weight="400" text-anchor="start">diciembre</text>
+<circle cx="63" cy="779" r="5" fill="#7FA9C6"/>
+<text x="76" y="784" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">Pronóstico</text>
+<rect x="206" y="770" width="9" height="16" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<text x="224" y="784" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">Rango probable (90 %)</text>
+<circle cx="63" cy="802" r="5" fill="#26272C" stroke="#7FA9C6" stroke-width="2"/>
+<text x="76" y="807" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">Sin probar</text>
+<rect x="202" y="795" width="18" height="14" rx="0" fill="#8D8C88" fill-opacity="0.38"/>
+<line x1="202" y1="802" x2="220" y2="802" stroke="#C9C7C1" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="228" y="807" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">Lo habitual (2 a 5 de 100)</text>
+<text x="56" y="844" font-size="17" fill="#F1EFE8" font-weight="600" text-anchor="start">Confianza</text>
+<rect x="56.0" y="858" width="32.6" height="12" rx="4" fill="#A4AF69" fill-opacity="1" stroke="#A4AF69" stroke-width="1.5"/>
+<rect x="93.6" y="858" width="32.6" height="12" rx="4" fill="#A4AF69" fill-opacity="1" stroke="#A4AF69" stroke-width="1.5"/>
+<rect x="131.2" y="858" width="32.6" height="12" rx="4" fill="#A4AF69" fill-opacity="1" stroke="#A4AF69" stroke-width="1.5"/>
+<rect x="168.8" y="858" width="32.6" height="12" rx="4" fill="#A4AF69" fill-opacity="1" stroke="#A4AF69" stroke-width="1.5"/>
+<rect x="206.4" y="858" width="32.6" height="12" rx="4" fill="#A4AF69" fill-opacity="1" stroke="#A4AF69" stroke-width="1.5"/>
+<rect x="244.0" y="858" width="32.6" height="12" rx="4" fill="#A4AF69" fill-opacity="1" stroke="#A4AF69" stroke-width="1.5"/>
+<rect x="281.6" y="858" width="32.6" height="12" rx="4" fill="#A4AF69" fill-opacity="1" stroke="#A4AF69" stroke-width="1.5"/>
+<rect x="319.2" y="858" width="32.6" height="12" rx="4" fill="#26272C" fill-opacity="1" stroke="#BEBCB5" stroke-width="1.5"/>
+<rect x="356.8" y="858" width="32.6" height="12" rx="4" fill="#26272C" fill-opacity="1" stroke="#BEBCB5" stroke-width="1.5"/>
+<rect x="394.40000000000003" y="858" width="32.6" height="12" rx="4" fill="#26272C" fill-opacity="1" stroke="#BEBCB5" stroke-width="1.5"/>
+<text x="56" y="889" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">3 a 9 dic: probado</text>
+<text x="432" y="889" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="end">10 a 12 dic: sin probar</text>
+<line x1="56" y1="906" x2="432" y2="906" stroke="#3C3D43" stroke-width="1"/>
+<text x="56" y="933.0" font-size="14" fill="#F1EFE8" font-weight="500" text-anchor="start">Todos los números (tabla)</text>
+<path d="M419 925.0 l5 5 l5 -5" fill="none" stroke="#BEBCB5" stroke-width="2"/>
+<line x1="56" y1="950" x2="432" y2="950" stroke="#3C3D43" stroke-width="1"/>
+<text x="56" y="977.0" font-size="14" fill="#F1EFE8" font-weight="500" text-anchor="start">Modelo, fuentes y períodos</text>
+<path d="M419 969.0 l5 5 l5 -5" fill="none" stroke="#BEBCB5" stroke-width="2"/>
+<line x1="56" y1="994" x2="432" y2="994" stroke="#3C3D43" stroke-width="1"/>
+<text x="56" y="1021.0" font-size="14" fill="#F1EFE8" font-weight="500" text-anchor="start">Qué significan los estados y los topes</text>
+<path d="M419 1013.0 l5 5 l5 -5" fill="none" stroke="#BEBCB5" stroke-width="2"/>
+<text x="488" y="34" font-size="17" fill="#F1EFE8" font-weight="600" text-anchor="start">2 · Con los botones abiertos</text>
+<text x="488" y="56" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="start">Los números y las fuentes, en dos niveles.</text>
+<rect x="488" y="72" width="440" height="1508" rx="20" fill="#1B1C20" fill-opacity="1"/>
+<rect x="500" y="84" width="416" height="1484" rx="16" fill="#26272C" fill-opacity="1"/>
+<text x="520" y="120" font-size="19" fill="#F1EFE8" font-weight="600" text-anchor="start">Perspectiva de día de riesgo</text>
+<rect x="796" y="132" width="100" height="26" rx="13" fill="#26272C" fill-opacity="1" stroke="#BEBCB5" stroke-width="1.5"/>
+<text x="846" y="150" font-size="13" fill="#F1EFE8" font-weight="500" text-anchor="middle">Experimental</text>
+<text x="520" y="150" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="start">Emitida el 3 de diciembre de 2026</text>
+<rect x="520" y="174" width="112" height="36" rx="18" fill="#F1EFE8" fill-opacity="1"/>
+<text x="576.0" y="197" font-size="13" fill="#101114" font-weight="500" text-anchor="middle">1–10 días</text>
+<rect x="638" y="174" width="122" height="36" rx="18" fill="#1B1C20" fill-opacity="1"/>
+<text x="699.0" y="197" font-size="13" fill="#F1EFE8" font-weight="500" text-anchor="middle">Estacional</text>
+<rect x="766" y="174" width="130" height="36" rx="18" fill="#1B1C20" fill-opacity="1"/>
+<text x="831.0" y="197" font-size="13" fill="#F1EFE8" font-weight="500" text-anchor="middle">Caudal alto</text>
+<text x="520" y="236" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">No es una alerta oficial. Ante una diferencia, siga los</text>
+<text x="520" y="254" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">avisos de <tspan text-decoration="underline">SMN</tspan>, <tspan text-decoration="underline">AIC</tspan> y <tspan text-decoration="underline">Defensa Civil</tspan>. Para usuarios</text>
+<text x="520" y="272" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">técnicos; no indica qué hacer.</text>
+<text x="520" y="310" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="start">Región</text>
+<rect x="520.0" y="320" width="121.33333333333333" height="36" rx="18" fill="#1B1C20" fill-opacity="1"/>
+<text x="580.6666666666666" y="343" font-size="12.5" fill="#F1EFE8" font-weight="500" text-anchor="middle">Cordillera norte</text>
+<rect x="647.3333333333334" y="320" width="121.33333333333333" height="36" rx="18" fill="#1B1C20" fill-opacity="1"/>
+<text x="708.0" y="343" font-size="12.5" fill="#F1EFE8" font-weight="500" text-anchor="middle">Cordillera sur</text>
+<rect x="774.6666666666666" y="320" width="121.33333333333333" height="36" rx="18" fill="#F1EFE8" fill-opacity="1"/>
+<text x="835.3333333333333" y="343" font-size="12.5" fill="#101114" font-weight="500" text-anchor="middle">Confluencia</text>
+<text x="520" y="396" font-size="24" fill="#F1EFE8" font-weight="600" text-anchor="start">Lluvia fuerte</text>
+<text x="520" y="418" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="start">3,4 mm o más en el día, promedio de la región</text>
+<path d="M520 443 l6 9 l6 -9z" fill="#BEBCB5"/>
+<text x="542" y="452" font-size="14" fill="#F1EFE8" font-weight="400" text-anchor="start">Menos probable que lo habitual</text>
+<text x="896" y="452" font-size="14" fill="#F1EFE8" font-weight="500" text-anchor="end">3, 4, 6 y 7 dic</text>
+<path d="M520 471 h12 v3 h-12z M520 477 h12 v3 h-12z" fill="#BEBCB5"/>
+<text x="542" y="480" font-size="14" fill="#F1EFE8" font-weight="400" text-anchor="start">Como lo habitual</text>
+<text x="896" y="480" font-size="14" fill="#F1EFE8" font-weight="500" text-anchor="end">8 a 12 dic</text>
+<path d="M520 508 l6 -9 l6 9z" fill="#BEBCB5"/>
+<text x="542" y="508" font-size="14" fill="#F1EFE8" font-weight="400" text-anchor="start">Más probable que lo habitual</text>
+<text x="896" y="508" font-size="14" fill="#F1EFE8" font-weight="500" text-anchor="end">5 dic</text>
+<rect x="520" y="530" width="376" height="230" rx="10" fill="#1B1C20" fill-opacity="1"/>
+<line x1="564" y1="722.0" x2="884" y2="722.0" stroke="#BEBCB5" stroke-width="1"/>
+<text x="557" y="726.0" font-size="11" fill="#BEBCB5" font-weight="400" text-anchor="end">0 %</text>
+<line x1="564" y1="678.5" x2="884" y2="678.5" stroke="#3C3D43" stroke-width="1"/>
+<text x="557" y="682.5" font-size="11" fill="#BEBCB5" font-weight="400" text-anchor="end">5 %</text>
+<line x1="564" y1="635.0" x2="884" y2="635.0" stroke="#3C3D43" stroke-width="1"/>
+<text x="557" y="639.0" font-size="11" fill="#BEBCB5" font-weight="400" text-anchor="end">10 %</text>
+<line x1="564" y1="591.5" x2="884" y2="591.5" stroke="#3C3D43" stroke-width="1"/>
+<text x="557" y="595.5" font-size="11" fill="#BEBCB5" font-weight="400" text-anchor="end">15 %</text>
+<line x1="564" y1="548.0" x2="884" y2="548.0" stroke="#3C3D43" stroke-width="1"/>
+<text x="557" y="552.0" font-size="11" fill="#BEBCB5" font-weight="400" text-anchor="end">20 %</text>
+<rect x="564" y="681.8891898848462" width="320" height="23.10460036803738" rx="0" fill="#8D8C88" fill-opacity="0.38"/>
+<line x1="564" y1="695.8064516129032" x2="884" y2="695.8064516129032" stroke="#C9C7C1" stroke-width="1.5" stroke-dasharray="5 4"/>
+<rect x="574.0" y="718.1188947291226" width="12" height="2.1729497117978553" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="580.0" cy="719.3335050135477" r="5" fill="#7FA9C6" stroke="#7FA9C6" stroke-width="2"/>
+<text x="580.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">3</text>
+<rect x="606.0" y="712.772928327856" width="12" height="3.930254289184063" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="612.0" cy="714.8069194863449" r="5" fill="#7FA9C6" stroke="#7FA9C6" stroke-width="2"/>
+<text x="612.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">4</text>
+<rect x="638.0" y="589.4669710703997" width="12" height="52.14457332360803" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="644.0" cy="620.595264211986" r="5" fill="#7FA9C6" stroke="#7FA9C6" stroke-width="2"/>
+<text x="644.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">5</text>
+<rect x="670.0" y="707.6284488676124" width="12" height="6.619537073570541" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="676.0" cy="711.1621167375663" r="5" fill="#7FA9C6" stroke="#7FA9C6" stroke-width="2"/>
+<text x="676.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">6</text>
+<rect x="702.0" y="708.919023984503" width="12" height="5.077250185855178" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="708.0" cy="711.5142821345735" r="5" fill="#7FA9C6" stroke="#7FA9C6" stroke-width="2"/>
+<text x="708.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">7</text>
+<rect x="734.0" y="703.6358036992001" width="12" height="6.856455859424614" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="740.0" cy="707.8807115047782" r="5" fill="#7FA9C6" stroke="#7FA9C6" stroke-width="2"/>
+<text x="740.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">8</text>
+<rect x="766.0" y="700.9612852059568" width="12" height="7.658946803041545" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="772.0" cy="704.8155576549518" r="5" fill="#7FA9C6" stroke="#7FA9C6" stroke-width="2"/>
+<text x="772.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">9</text>
+<rect x="798.0" y="696.5749368332706" width="12" height="9.155301847786632" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="804.0" cy="701.5752180063313" r="5" fill="#1B1C20" stroke="#7FA9C6" stroke-width="2"/>
+<text x="804.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">10</text>
+<rect x="830.0" y="691.820768147072" width="12" height="10.540618917016559" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="836.0" cy="697.5436740648852" r="5" fill="#1B1C20" stroke="#7FA9C6" stroke-width="2"/>
+<text x="836.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">11</text>
+<rect x="862.0" y="666.2306909277803" width="12" height="18.12820622043739" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<circle cx="868.0" cy="675.4066368027577" r="5" fill="#1B1C20" stroke="#7FA9C6" stroke-width="2"/>
+<text x="868.0" y="740" font-size="12" fill="#F1EFE8" font-weight="500" text-anchor="middle">12</text>
+<text x="564" y="756" font-size="11" fill="#BEBCB5" font-weight="400" text-anchor="start">diciembre</text>
+<circle cx="527" cy="779" r="5" fill="#7FA9C6"/>
+<text x="540" y="784" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">Pronóstico</text>
+<rect x="670" y="770" width="9" height="16" rx="3" fill="#7FA9C6" fill-opacity="0.42"/>
+<text x="688" y="784" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">Rango probable (90 %)</text>
+<circle cx="527" cy="802" r="5" fill="#26272C" stroke="#7FA9C6" stroke-width="2"/>
+<text x="540" y="807" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">Sin probar</text>
+<rect x="666" y="795" width="18" height="14" rx="0" fill="#8D8C88" fill-opacity="0.38"/>
+<line x1="666" y1="802" x2="684" y2="802" stroke="#C9C7C1" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="692" y="807" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">Lo habitual (2 a 5 de 100)</text>
+<text x="520" y="844" font-size="17" fill="#F1EFE8" font-weight="600" text-anchor="start">Confianza</text>
+<rect x="520.0" y="858" width="32.6" height="12" rx="4" fill="#A4AF69" fill-opacity="1" stroke="#A4AF69" stroke-width="1.5"/>
+<rect x="557.6" y="858" width="32.6" height="12" rx="4" fill="#A4AF69" fill-opacity="1" stroke="#A4AF69" stroke-width="1.5"/>
+<rect x="595.2" y="858" width="32.6" height="12" rx="4" fill="#A4AF69" fill-opacity="1" stroke="#A4AF69" stroke-width="1.5"/>
+<rect x="632.8" y="858" width="32.6" height="12" rx="4" fill="#A4AF69" fill-opacity="1" stroke="#A4AF69" stroke-width="1.5"/>
+<rect x="670.4" y="858" width="32.6" height="12" rx="4" fill="#A4AF69" fill-opacity="1" stroke="#A4AF69" stroke-width="1.5"/>
+<rect x="708.0" y="858" width="32.6" height="12" rx="4" fill="#A4AF69" fill-opacity="1" stroke="#A4AF69" stroke-width="1.5"/>
+<rect x="745.6" y="858" width="32.6" height="12" rx="4" fill="#A4AF69" fill-opacity="1" stroke="#A4AF69" stroke-width="1.5"/>
+<rect x="783.2" y="858" width="32.6" height="12" rx="4" fill="#26272C" fill-opacity="1" stroke="#BEBCB5" stroke-width="1.5"/>
+<rect x="820.8" y="858" width="32.6" height="12" rx="4" fill="#26272C" fill-opacity="1" stroke="#BEBCB5" stroke-width="1.5"/>
+<rect x="858.4000000000001" y="858" width="32.6" height="12" rx="4" fill="#26272C" fill-opacity="1" stroke="#BEBCB5" stroke-width="1.5"/>
+<text x="520" y="889" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">3 a 9 dic: probado</text>
+<text x="896" y="889" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="end">10 a 12 dic: sin probar</text>
+<line x1="520" y1="906" x2="896" y2="906" stroke="#3C3D43" stroke-width="1"/>
+<text x="520" y="933.0" font-size="14" fill="#F1EFE8" font-weight="500" text-anchor="start">Todos los números (tabla)</text>
+<path d="M883 931.0 l5 -5 l5 5" fill="none" stroke="#BEBCB5" stroke-width="2"/>
+<text x="520" y="960" font-size="12" fill="#BEBCB5" font-weight="400" text-anchor="start">Día</text>
+<text x="670" y="960" font-size="12" fill="#BEBCB5" font-weight="400" text-anchor="end">Chance</text>
+<text x="795" y="960" font-size="12" fill="#BEBCB5" font-weight="400" text-anchor="end">Rango 90 %</text>
+<text x="896" y="960" font-size="12" fill="#BEBCB5" font-weight="400" text-anchor="end">Lo habitual</text>
+<text x="520" y="982" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">3 dic</text>
+<text x="670" y="982" font-size="13" fill="#F1EFE8" font-weight="500" text-anchor="end">0,3 %</text>
+<text x="795" y="982" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="end">0,2–0,4 %</text>
+<text x="896" y="982" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="end">3,0 %</text>
+<text x="520" y="1002" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">4 dic</text>
+<text x="670" y="1002" font-size="13" fill="#F1EFE8" font-weight="500" text-anchor="end">0,8 %</text>
+<text x="795" y="1002" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="end">0,6–1,1 %</text>
+<text x="896" y="1002" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="end">3,0 %</text>
+<text x="520" y="1022" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">5 dic</text>
+<text x="670" y="1022" font-size="13" fill="#F1EFE8" font-weight="500" text-anchor="end">11,7 %</text>
+<text x="795" y="1022" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="end">9,2–15,2 %</text>
+<text x="896" y="1022" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="end">3,0 %</text>
+<text x="520" y="1042" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">6 dic</text>
+<text x="670" y="1042" font-size="13" fill="#F1EFE8" font-weight="500" text-anchor="end">1,2 %</text>
+<text x="795" y="1042" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="end">0,9–1,7 %</text>
+<text x="896" y="1042" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="end">3,0 %</text>
+<text x="520" y="1062" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">7 dic</text>
+<text x="670" y="1062" font-size="13" fill="#F1EFE8" font-weight="500" text-anchor="end">1,2 %</text>
+<text x="795" y="1062" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="end">0,9–1,5 %</text>
+<text x="896" y="1062" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="end">3,0 %</text>
+<text x="520" y="1082" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">8 dic</text>
+<text x="670" y="1082" font-size="13" fill="#F1EFE8" font-weight="500" text-anchor="end">1,6 %</text>
+<text x="795" y="1082" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="end">1,3–2,1 %</text>
+<text x="896" y="1082" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="end">3,0 %</text>
+<text x="520" y="1102" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">9 dic</text>
+<text x="670" y="1102" font-size="13" fill="#F1EFE8" font-weight="500" text-anchor="end">2,0 %</text>
+<text x="795" y="1102" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="end">1,5–2,4 %</text>
+<text x="896" y="1102" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="end">3,0 %</text>
+<text x="520" y="1122" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">10 dic</text>
+<text x="670" y="1122" font-size="13" fill="#F1EFE8" font-weight="500" text-anchor="end">2,3 %</text>
+<text x="795" y="1122" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="end">1,9–2,9 %</text>
+<text x="896" y="1122" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="end">3,0 %</text>
+<text x="520" y="1142" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">11 dic</text>
+<text x="670" y="1142" font-size="13" fill="#F1EFE8" font-weight="500" text-anchor="end">2,8 %</text>
+<text x="795" y="1142" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="end">2,3–3,5 %</text>
+<text x="896" y="1142" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="end">3,0 %</text>
+<text x="520" y="1162" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="start">12 dic</text>
+<text x="670" y="1162" font-size="13" fill="#F1EFE8" font-weight="500" text-anchor="end">5,4 %</text>
+<text x="795" y="1162" font-size="13" fill="#F1EFE8" font-weight="400" text-anchor="end">4,3–6,4 %</text>
+<text x="896" y="1162" font-size="13" fill="#BEBCB5" font-weight="400" text-anchor="end">3,0 %</text>
+<line x1="536" y1="1190" x2="896" y2="1190" stroke="#3C3D43" stroke-width="1"/>
+<text x="536" y="1212.0" font-size="13" fill="#BEBCB5" font-weight="500" text-anchor="start">Prueba en el pasado (BSS), día por día</text>
+<path d="M883 1204.0 l5 5 l5 -5" fill="none" stroke="#BEBCB5" stroke-width="2"/>
+<line x1="536" y1="1224" x2="896" y2="1224" stroke="#3C3D43" stroke-width="1"/>
+<text x="536" y="1246.0" font-size="13" fill="#BEBCB5" font-weight="500" text-anchor="start">Historial en vivo, día por día</text>
+<path d="M883 1238.0 l5 5 l5 -5" fill="none" stroke="#BEBCB5" stroke-width="2"/>
+<line x1="520" y1="1258" x2="896" y2="1258" stroke="#3C3D43" stroke-width="1"/>
+<text x="520" y="1285.0" font-size="14" fill="#F1EFE8" font-weight="500" text-anchor="start">Modelo, fuentes y períodos</text>
+<path d="M883 1283.0 l5 -5 l5 5" fill="none" stroke="#BEBCB5" stroke-width="2"/>
+<line x1="536" y1="1302" x2="896" y2="1302" stroke="#3C3D43" stroke-width="1"/>
+<text x="536" y="1324.0" font-size="13" fill="#BEBCB5" font-weight="500" text-anchor="start">Modelo y entrenamiento</text>
+<path d="M883 1316.0 l5 5 l5 -5" fill="none" stroke="#BEBCB5" stroke-width="2"/>
+<line x1="536" y1="1336" x2="896" y2="1336" stroke="#3C3D43" stroke-width="1"/>
+<text x="536" y="1358.0" font-size="13" fill="#BEBCB5" font-weight="500" text-anchor="start">Datos de entrada</text>
+<path d="M883 1350.0 l5 5 l5 -5" fill="none" stroke="#BEBCB5" stroke-width="2"/>
+<line x1="536" y1="1370" x2="896" y2="1370" stroke="#3C3D43" stroke-width="1"/>
+<text x="536" y="1392.0" font-size="13" fill="#BEBCB5" font-weight="500" text-anchor="start">Fuente, período y licencia</text>
+<path d="M883 1384.0 l5 5 l5 -5" fill="none" stroke="#BEBCB5" stroke-width="2"/>
+<line x1="520" y1="1404" x2="896" y2="1404" stroke="#3C3D43" stroke-width="1"/>
+<text x="520" y="1431.0" font-size="14" fill="#F1EFE8" font-weight="500" text-anchor="start">Qué significan los estados y los topes</text>
+<path d="M883 1429.0 l5 -5 l5 5" fill="none" stroke="#BEBCB5" stroke-width="2"/>
+<line x1="536" y1="1448" x2="896" y2="1448" stroke="#3C3D43" stroke-width="1"/>
+<text x="536" y="1470.0" font-size="13" fill="#BEBCB5" font-weight="500" text-anchor="start">Experimental y Perspectiva de riesgo</text>
+<path d="M883 1462.0 l5 5 l5 -5" fill="none" stroke="#BEBCB5" stroke-width="2"/>
+<line x1="536" y1="1482" x2="896" y2="1482" stroke="#3C3D43" stroke-width="1"/>
+<text x="536" y="1504.0" font-size="13" fill="#BEBCB5" font-weight="500" text-anchor="start">Tope de probabilidad</text>
+<path d="M883 1496.0 l5 5 l5 -5" fill="none" stroke="#BEBCB5" stroke-width="2"/>
+<line x1="536" y1="1516" x2="896" y2="1516" stroke="#3C3D43" stroke-width="1"/>
+<text x="536" y="1538.0" font-size="13" fill="#BEBCB5" font-weight="500" text-anchor="start">Cómo se arma el historial</text>
+<path d="M883 1530.0 l5 5 l5 -5" fill="none" stroke="#BEBCB5" stroke-width="2"/></svg>

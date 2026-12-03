@@ -108,6 +108,12 @@ En toda salida de esta fase, en español:
 - Probabilidad junto a la climatológica, con incertidumbre; historial de aciertos con n, POD y FAR.
 - Público: usuarios técnicos; no indica qué hacer.
 
+- Excepción (usuario, 2026-12-03): el panel puede agrupar los días según la comparación con lo habitual ("menos probable", "como lo
+  habitual", "más probable que lo habitual"), aunque así un día quede nombrado. Los tres grupos se muestran igual, sin color por
+  probabilidad ni por resultado, sin niveles y sin consejos. Diseño: `docs/design/perspectiva.svg`.
+- Modelo, versión, entrenamiento, fuentes, historial y tabla completa pueden ir en desplegables cerrados (usuario, 2026-12-03). Quedan a la
+  vista: aviso y enlaces oficiales, estado, emisión, probabilidad con incertidumbre y climatología (gráfico).
+
 ## Fuera de alcance
 
 Niveles de alerta, colores o umbrales destacados; consejos de acción; mancha de inundación o lugares de impacto;

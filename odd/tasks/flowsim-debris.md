@@ -34,6 +34,16 @@ Package contract: `docs/research/flowsim-handoff.md` (copy of the user's hand-of
   stated in the legend). Only the catchment is simulated: nothing is computed downstream of the outlet, and the panel says so.
 - **S8 Batch.** Top 20 ranked by peak at T 10 and CN 85, × 6 T, CN 85 (120 runs), resumable, CPU, a failed run is listed and does not stop the rest.
 - **S9 Publish.** `flood/` files reach R2 and the local API. Uploading and deploying ask the user first.
+- **S10 Text toggles, whole app.** User: "The text here 'Fuentes...' make it toggle, and if needed toggle inside toggle to reduce text
+  load. Do it all across the app." One shared component, closed by default, in every panel, card and legend. Sources, periods, licenses,
+  method and long notes go inside; long lists get one toggle per entry inside. Always outside (parent decision): "sin verificar…" status and
+  the S6 notice, "Experimental", links to official warnings, uncertainty, forecast issue date, the † extrapolation line, errors, units and
+  color scales, and map attribution (IGN / Natural Earth / base map). Every toggle holding a source says so in its label.
+- **S11 Perspectiva.** User approved `docs/design/perspectiva.svg` (option A; "only 'Lluvia fuerte' or whatever the model measures").
+  1–10 day tab as drawn: event name and its definition from the data, three comparison groups, chart, "Confianza" strip, tables in
+  toggles. Groups: below if `p_high < clim_low`, above if `p_low > clim_high`, else usual; a capped or missing value is never put in a
+  group (listed as "sin datos" or "tope", as it applies). Color means kind of data only. Same style for Estacional and Caudal alto (assumption,
+  stated to the user): tables in toggles, results as a graphic, existing texts kept.
 
 Constraints for all: code and file names in English, UI in Spanish; no commits, pushes or uploads by workers; nothing invented.
 Machine limits: each worker ≤ 3 GB and 300 % CPU for heavy commands (`systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0
@@ -45,6 +55,8 @@ Machine limits: each worker ≤ 3 GB and 300 % CPU for heavy commands (`systemd-
 - [x] T1 (S3 index/storms/dem, S4, S9 code) backend — Codex worker (role override + parallel with T2); commit `feat(debris): flowsim inputs`
 - [x] T2 (S5, S6, S7) web — Codex worker (parallel with T1); commit `feat(web): flood extent`; seam fixes in T3
 - [ ] T3 (S8, S3 results, S3b, S6 fixes) batch runner, e2e fixture and spec — Codex worker after T1, T2
+- [ ] T3b (S10) text toggles across the web app — Codex worker, after T3 (same files); own pull request (PR 4)
+- [ ] T3c (S11) Perspectiva redesign — Codex worker, after T3b; in PR 4
 - [ ] T3v independent check of T1–T3 — fresh worker, one round (risk items 5, 6)
 - [ ] T4 (S8) real run — after T3v
 - [ ] T5 (S9) publish and deploy — ask the user
@@ -74,3 +86,14 @@ Machine limits: each worker ≤ 3 GB and 300 % CPU for heavy commands (`systemd-
   matrix, placement error <= 0.201 m. Review findings, sent to T3: (a) seam: T1 was told to keep the manifest unchanged while T2 looks for
   the flood files in it, so the panel would never show (conflicting parent specs) -> S3b; (b) index notes (Manning, storm, table excess)
   are not shown; (c) the outlet depth called "máxima" comes from samples every 30 min.
+- L6 (2026-12-03, user, with a screenshot of the flood panel): "[Image #1] The text here 'Fuentes...' make it toggle, and if needed toggle
+  inside toggle to reduce text load. Do it all across the app. /orchestration /design-taste-frontend /design-taste-frontend-v2-experimental".
+  This loosens "todo dato modelado muestra fuente y período" from on-screen to one tap away; S10 lists what stays visible.
+- L7 (2026-12-03, user): "Let's toggle the whole tables too in 'Perspectiva' and make it more semantic and didactic, using semantic colors,
+  telling the results in a graphic and/or natural language. Make a svg first showing me the design". Design drawn from the live
+  outlook of 2026-12-03 (Confluencia); no code until the user approves. Open decision: color by comparison (option B) conflicts with
+  the CLAUDE.md / plan 06 rule on colors.
+- L8 (2026-12-03, user): "Option A but tell WHAT is likely or not to happen, show the design with the whole right panel". Drawn, not built; waits for approval.
+- L9 (2026-12-03, user): "Noooo too verbose I meant only 'Lluvia fuerte' or whatever the model measures". Cards and sentences removed.
+- L10 (2026-12-03, user): "OK" to the short design and to the rule exception. Written into `plan/06-forecast.md` and `CLAUDE.md`. Noted, not
+  investigated: plan says valid_date = issue day + lead, live data has lead 1 on the issue day.
