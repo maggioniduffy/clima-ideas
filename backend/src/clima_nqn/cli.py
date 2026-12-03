@@ -137,6 +137,33 @@ def debris_layer(
     typer.echo(layer.build(catchments, out or layer.DEFAULT_OUT))
 
 
+@debris_app.command("flowsim-inputs")
+def debris_flowsim_inputs(
+    layer_dir: Annotated[
+        Path, typer.Argument(help="Directorio de la capa debris-catchments publicada o local.")
+    ],
+    ids: Annotated[
+        str | None, typer.Option(help="IDs separados por coma. Por defecto, las cuencas del ranking.")
+    ] = None,
+    dem_dir: Annotated[
+        Path, typer.Option(help="Directorio GLO-30 de solo lectura. Las descargas van a una caché temporal.")
+    ] = dem.RAW_DIR,
+) -> None:
+    """Genera tormentas de diseño y recortes de terreno para flowsim dentro de flood/."""
+    from clima_nqn.stages.debris.flowsim_inputs import write_inputs
+
+    try:
+        path, notes = write_inputs(
+            layer_dir, dem_dir, [part.strip() for part in ids.split(",")] if ids is not None else None
+        )
+    except (KeyError, OSError, ValueError) as exc:
+        typer.echo(f"No se pudieron generar los insumos de flowsim: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    for note in notes:
+        typer.echo(note, err=True)
+    typer.echo(path)
+
+
 flow_app = typer.Typer(help="Daily streamflow from SNIH (phase 2).")
 app.add_typer(flow_app, name="flow")
 

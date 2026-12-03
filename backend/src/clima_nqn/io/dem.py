@@ -109,6 +109,20 @@ def fetch_tiles(
     return paths
 
 
+def find_or_fetch_tiles(
+    bbox: tuple[float, float, float, float], source: Path, cache: Path
+) -> list[Path]:
+    """Read available tiles from source and download missing tiles to a separate cache."""
+    paths = []
+    for lat, lon in tiles_for_bbox(bbox):
+        path = source / f"{tile_name(lat, lon)}.tif"
+        if path.is_file():
+            paths.append(path)
+        else:
+            paths.extend(fetch_tiles((lon, lat, lon + 1, lat + 1), cache))
+    return paths
+
+
 def decimate_tile(ds, step: float) -> np.ndarray:
     """Read an open raster decimated to `step` degrees; return (N, 3) float32 [lon, lat, elev]."""
     left, bottom, right, top = ds.bounds
