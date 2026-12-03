@@ -43,6 +43,24 @@ Cada paso es un comando CLI idempotente (`clima-nqn <stage> <step>`).
 Formatos: tablas en Parquet/GeoParquet; grillas en Zarr; frames para el visor en PNG o binario Float32.
 La UI toma fuente y período del manifiesto.
 
+La capa `debris-catchments` admite insumos opcionales de flowsim. El comando
+`clima-nqn debris flowsim-inputs LAYER_DIR` lee `catchments.geojson`, `peaks.json` y el manifiesto
+de la capa publicada o local. Por defecto incluye las cuencas del ranking. `--ids 184,185,207`
+permite elegir otras cuencas. `--dem-dir` indica un directorio GLO-30 de solo lectura.
+Las teselas faltantes se descargan a una caché temporal.
+
+- `flood/index.json` lista los IDs, los insumos, la procedencia y las notas del modelo.
+- `flood/storms.json` guarda 48 bloques de exceso de lluvia por período de retorno y escenario CN.
+  Los bloques alternos y el exceso acumulado SCS-CN son decisiones del proyecto, sin verificar.
+  El índice informa los casos en que ordenar los bloques altera los máximos por duración de la tabla IDF.
+- `flood/dem/<id>.tif` contiene las celdas GLO-30 en Float32 y EPSG:4326, con un margen de 0,003°
+  alrededor del rectángulo de la cuenca y NaN como valor sin datos.
+- `flood/results.json`, si existe, lista las corridas y sus archivos de resultados.
+
+El manifiesto conserva los archivos originales. La API sirve los dos índices opcionales y los
+archivos declarados en sus listas `files`, mediante `GET /layers/{id}/data?file=flood/…`.
+Las listas usan rutas relativas a la capa y contenidas en `flood/`.
+
 `data/` no está en git. Las capas pesadas se construyen en Actions y se bajan a mano; sin ellas, el visor local
 queda vacío o, con `CLIMA_NQN_DATA=e2e/fixtures/processed`, muestra solo los 2 eventos sintéticos de los fixtures.
 Capa `ar-events` completa (433 eventos, ~37 MB), desde la corrida de `ar-catalog.yml`:
@@ -171,8 +189,10 @@ y la web estática los lee cuando el build tiene `VITE_DATA_URL` (sin esa variab
 | `GET /layers/{id}/data?file=f` | `{id}/{f}` (sin `file`: `files[0]`) |
 | `GET /layers/{id}/frames/{t}` | `{id}/frames/{t}.bin` |
 
-Se suben solo los manifiestos válidos, los archivos de `files` y los frames de capas que listan `frames/index.json`
-(la misma regla que la API). Pasos del usuario, una vez:
+Se suben los manifiestos válidos, sus archivos declarados, los frames de capas que listan
+`frames/index.json` y los archivos declarados en los índices opcionales de `flood/`.
+Los datos de inundación se suben antes de sus índices, luego va el manifiesto de la capa
+y al final `layers.json`. Pasos del usuario, una vez:
 
 1. Crear el bucket en R2 y darle acceso público (subdominio `r2.dev` o dominio propio).
 2. CORS del bucket: `GET` y `HEAD` desde el dominio de Vercel (y `http://localhost:5173` para probar).

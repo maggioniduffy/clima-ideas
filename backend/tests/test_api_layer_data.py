@@ -96,3 +96,33 @@ def test_frames_missing_or_bad_id_404(tmp_path: Path) -> None:
 def test_frames_404_without_index_in_manifest(tmp_path: Path) -> None:
     c = _frames_client(tmp_path, with_index=False)
     assert c.get("/layers/fr/frames/AR-2000-001").status_code == 404
+
+
+def test_flood_serves_only_indexed_paths(client: TestClient, tmp_path: Path) -> None:
+    layer = tmp_path / "pts"
+    flood = layer / "flood"
+    (flood / "dem").mkdir(parents=True)
+    (flood / "dem/7.tif").write_bytes(b"dem")
+    (flood / "known.bin").write_bytes(b"known")
+    (flood / "unlisted.bin").write_bytes(b"unlisted")
+    (flood / "bad-link.bin").symlink_to(layer / "secret.txt")
+    (flood / "index.json").write_text(json.dumps({"files": ["flood/dem/7.tif"]}))
+    (flood / "results.json").write_text(
+        json.dumps({"files": ["flood/known.bin", "flood/../secret.txt", "flood/bad-link.bin"]})
+    )
+    (layer / "manifest.json").write_text(
+        json.dumps({**MANIFEST, "files": [*MANIFEST["files"], "flood/unlisted.bin"]})
+    )
+    expected = {"flood/dem/7.tif": b"dem", "flood/known.bin": b"known"}
+    for path in (*expected, "flood/index.json", "flood/results.json"):
+        response = client.get("/layers/pts/data", params={"file": path})
+        assert response.status_code == 200
+        if path in expected:
+            assert response.content == expected[path]
+    for path in (
+        "flood/../secret.txt",
+        "flood/bad-link.bin",
+        "flood/unlisted.bin",
+        str(flood / "dem/7.tif"),
+    ):
+        assert client.get("/layers/pts/data", params={"file": path}).status_code == 404

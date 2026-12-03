@@ -6,7 +6,7 @@ import mimetypes
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from clima_nqn.layers.manifest import MANIFEST_NAME, LayerManifest, discover_layers, load_layer
@@ -14,6 +14,8 @@ from clima_nqn.layers.manifest import MANIFEST_NAME, LayerManifest, discover_lay
 logger = logging.getLogger(__name__)
 
 FRAMES_INDEX = "frames/index.json"  # same rule as api/app.py get_layer_frames
+FLOOD_INDEX = "flood/index.json"
+FLOOD_INDEXES = (FLOOD_INDEX, "flood/results.json")
 _FRAME_ID = re.compile(r"^[A-Za-z0-9_-]+$")
 INDEX_NAME = "layers.json"
 INDEX_CACHE = "public, max-age=300"
@@ -56,16 +58,59 @@ def index_json(index: list[LayerManifest]) -> bytes:
     return json.dumps([m.model_dump(mode="json") for m in index]).encode("utf-8")
 
 
+def is_flood_path(name: str) -> bool:
+    return PurePosixPath(name).parts[:1] == ("flood",)
+
+
+def flood_files(folder: Path) -> list[str]:
+    """Serve and upload the two flood indexes and their allowed files, indexes last."""
+    flood_root = folder.resolve() / "flood"
+    data = []
+    indexes = []
+
+    def contained_file(name: str) -> bool:
+        path = folder / name
+        try:
+            return path.resolve().is_relative_to(flood_root) and path.is_file()
+        except (OSError, RuntimeError, ValueError):
+            return False
+
+    for index in FLOOD_INDEXES:
+        if not contained_file(index):
+            continue
+        try:
+            payload = json.loads((folder / index).read_text(encoding="utf-8"))
+            files = payload.get("files") if isinstance(payload, dict) else None
+        except (OSError, ValueError):
+            files = None
+        if not isinstance(files, list):
+            logger.warning("ignoring invalid flood index %s", folder / index)
+            continue
+        indexes.append(index)
+        for name in files:
+            if (
+                isinstance(name, str)
+                and name.startswith("flood/")
+                and "\\" not in name
+                and all(part not in {"", ".", ".."} for part in name.split("/"))
+                and name not in FLOOD_INDEXES
+                and contained_file(name)
+            ):
+                data.append(name)
+    return list(dict.fromkeys([*data, *indexes]))
+
+
 def _layer_files(root: Path, m: LayerManifest) -> list[str]:
-    """Relative paths to upload for one layer: listed files plus frames (same rule as the API)."""
+    """Relative upload paths for a layer, including its optional frames and flood files."""
     folder = root / m.id
-    rels = list(m.files)
+    rels = [name for name in m.files if not is_flood_path(name)]
     if FRAMES_INDEX in m.files:
         rels += [
             f"frames/{p.name}"
             for p in sorted((folder / "frames").glob("*.bin"))
             if _FRAME_ID.fullmatch(p.stem)
         ]
+    rels.extend(flood_files(folder))
     return list(dict.fromkeys(rels))
 
 

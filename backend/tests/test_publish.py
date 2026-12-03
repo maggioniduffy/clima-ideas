@@ -309,3 +309,38 @@ def test_cli_single_layer(tree: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli, "make_client", lambda *_a, **_k: s3_dead)
     dead = CliRunner().invoke(cli.app, ["publish", "--root", str(tree), "--layer", "no-frames"])
     assert dead.exit_code == 1 and "live layers.json" in dead.output
+
+
+def test_flood_uploads_allowlisted_files_before_their_indexes(tree: Path) -> None:
+    layer = tree / "a-layer"
+    flood = layer / "flood"
+    flood.mkdir()
+    (layer / "private.bin").write_bytes(b"private")
+    (flood / "storms.json").write_text("{}")
+    (flood / "known.bin").write_bytes(b"known")
+    (flood / "hidden.bin").write_bytes(b"hidden")
+    (flood / "bad-link.bin").symlink_to(layer / "private.bin")
+    (flood / "index.json").write_text(json.dumps({"files": ["flood/storms.json"]}))
+    (flood / "results.json").write_text(
+        json.dumps(
+            {
+                "files": [
+                    "flood/known.bin",
+                    "flood/../private.bin",
+                    str(layer / "private.bin"),
+                    "flood/bad-link.bin",
+                    "private.bin",
+                ]
+            }
+        )
+    )
+    keys = [u.key for u in plan_uploads(tree)]
+    assert [key for key in keys if "/flood/" in key] == [
+        "a-layer/flood/storms.json",
+        "a-layer/flood/known.bin",
+        "a-layer/flood/index.json",
+        "a-layer/flood/results.json",
+    ]
+    assert "a-layer/private.bin" not in keys
+    assert keys.index("a-layer/flood/results.json") < keys.index("a-layer/manifest.json")
+    assert keys[-1] == "layers.json"

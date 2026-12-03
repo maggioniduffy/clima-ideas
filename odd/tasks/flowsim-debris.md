@@ -1,7 +1,7 @@
 # flowsim in the debris layer (phase 4, F4.4–F4.6)
 
 Objective: flood extent per small catchment, precomputed and live, with flowsim. Branch `maggioniduffy/phase-4-flowsim`.
-Delivery: `ask-on-risk`, chain strategy pending. Runners: `uv run pytest` (backend), `pnpm vitest run` / Playwright (web).
+Delivery: `ask-on-risk`, chain strategy `stacked-to-main`: PR 1 plan + T1, PR 2 T2, PR 3 T3 + close. Runners: `uv run pytest` (backend), `pnpm vitest run` / Playwright (web).
 Package contract: `docs/research/flowsim-handoff.md` (copy of the user's hand-off).
 
 ## Specs
@@ -40,7 +40,7 @@ Machine limits: each worker ≤ 3 GB and 300 % CPU for heavy commands (`systemd-
 ## Tasks
 
 - [x] T0 (S1) plan rewrite and this document — inline (documentation)
-- [ ] T1 (S3 index/storms/dem, S4, S9 code) backend — Codex worker (role override + parallel with T2)
+- [x] T1 (S3 index/storms/dem, S4, S9 code) backend — Codex worker (role override + parallel with T2); commit `feat(debris): flowsim inputs`
 - [ ] T2 (S5, S6, S7) web — Codex worker (parallel with T1)
 - [ ] T3 (S8, S3 results) batch runner, e2e fixture and spec — Codex worker after T1, T2
 - [ ] T3v independent check of T1–T3 — fresh worker, one round (risk items 5, 6)
@@ -60,3 +60,11 @@ Machine limits: each worker ≤ 3 GB and 300 % CPU for heavy commands (`systemd-
   measured and GPU is still unmeasured; the plan's check "mancha below the outlet" was wrong (S7). GLO-30 tiles are in the main
   checkout (`data/raw/glo30`). Codex models per user memory: gpt-6.2-sol implements, gpt-6.1-terra verifies. The verifier is Terra
   instead of the plan's Claude reviewer for that reason.
+- L3 (2026-12-03, user): "Cap ram and cpu heat". Was 3 GB / 300 % per worker; Tctl read 80.8 °C during the pnpm install.
+- L4 (2026-12-03, user): "Ah it was already capped, can use old settings". Original limits restored.
+- L5 (2026-12-03, user): chain strategy "1." = `stacked-to-main`.
+- T1 accepted (2026-12-03): RED 4 feature failures, GREEN 75 focused; parent rerun of three files: 39 passed. Full suite 883 passed,
+  1 failed: `test_forecast_outlook_layer.py::test_fixture_matches_builder`, reproduced by the worker on a clean HEAD copy and by the
+  parent in this tree; unrelated, left alone. Finding: the published rain table is not monotone in half-hour increments, so sorted
+  blocks exceed it in some windows (largest: T 100, 1 h, +4.965 mm); listed in `flood/index.json` notes. 24 h totals are exact.
+- Web lint fails on HEAD at `web/src/app/MapCanvas.tsx:162`; out of scope, left alone.
