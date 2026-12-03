@@ -15,7 +15,10 @@ const first = feature(7);
 const second = feature(8);
 const catalog = layer(["flood/index.json", "flood/results.json"]);
 const live = layer(["flood/index.json"]);
-const index = { version: 1, ids: ["7", "8"], storms: "flood/storms.json", dem: { path: "flood/dem/{id}.tif" } };
+const index = {
+  version: 1, ids: ["7", "8"], storms: "flood/storms.json", dem: { path: "flood/dem/{id}.tif" },
+  notes: ["Elección propia, sin verificar."],
+};
 const grid = {
   nx: 1, ny: 1, dx: 30, dy: 30, origin: { easting: 500000, northing: 5680000 },
   crs: { epsg: 32719, zone: 19, south: true },
@@ -23,7 +26,8 @@ const grid = {
 const maxh = "flood/results/7_T10_hsg-c.maxH.bin";
 const json = "flood/results/7_T10_hsg-c.json";
 const result: FloodData["result"] = {
-  schemaVersion: 1, grid, verificationStatus: "raw", points: [], provenance: [],
+  schemaVersion: 1, grid, verificationStatus: "raw", provenance: [],
+  points: [{ id: "outlet", lon: -68.999827, lat: -39.028912, series: [{ time_s: 0, depth_m: 0.02 }] }],
   metadata: {
     backend: "cpu", solverVersion: "0.1.0", commit: "sin verificar", createdAt: "2026-01-01T00:00:00Z",
     verificationReport: { schemaVersion: 1, commitSha: "sin verificar" },
@@ -63,11 +67,22 @@ test("a precomputed match loads the nested side file and renders an overlay, whi
   });
   await waitFor(() => expect(result.current.state).toMatchObject({ status: "result", mode: "precomputed" }));
   expect(result.current.layer?.id).toBe("debris-flood");
+  expect(result.current.state).toMatchObject({ outletMaxH: expect.closeTo(0.2), notes: index.notes });
   expect(fetchLayerBinary).toHaveBeenCalledWith("debris-catchments", maxh, expect.any(AbortSignal));
   expect(runFlood).not.toHaveBeenCalled();
   rerender({ cn: "0085" });
   expect(result.current.state.status).toBe("ready");
+  expect(result.current.state).toMatchObject({ notes: index.notes });
   expect(result.current.layer).toBeNull();
+});
+
+test("notes from a loaded input index stay visible if the result catalog fails", async () => {
+  vi.mocked(fetchLayerData).mockImplementation(async (_id, path) => {
+    if (path === "flood/index.json") return index;
+    throw new Error("result catalog unavailable");
+  });
+  const { result } = renderHook(() => useDebrisFlood(catalog, true, first, 10, "hsg-c"));
+  await waitFor(() => expect(result.current.state).toMatchObject({ status: "failed", notes: index.notes }));
 });
 
 const start = (state: ReturnType<typeof useDebrisFlood>["state"]) => {

@@ -33,6 +33,6 @@ Ciclo por tarea:
 - ML solo con un baseline simple al lado.
 - No es un sistema de alerta oficial. Desde el 2026-11-12 el proyecto puede mostrar una perspectiva de riesgo a
   1–10 días para usuarios técnicos, solo en el visor, si pasa la compuerta de evidencia de `plan/06-forecast.md`.
-  Nunca niveles, colores, umbrales destacados ni consejos de acción. Siempre con incertidumbre, baseline, historial
+  Nunca niveles, colores, umbrales destacados ni consejos de acción (única excepción: agrupar los días según lo habitual, `plan/06-forecast.md`). Siempre con incertidumbre, baseline, historial
   de aciertos y enlace a los avisos oficiales (SMN, AIC, Defensa Civil). Lo que no pasa la compuerta se muestra
   como "Experimental"; el resto del proyecto es retrospectivo.

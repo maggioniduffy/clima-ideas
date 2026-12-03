@@ -1,5 +1,8 @@
-import { exportResult, validateScenario, type BuiltScenario, type RunResult, type ScenarioV1 } from "@maggioniduffy/flowsim";
+import {
+  buildScenario, exportResult, validateScenario, type BuiltScenario, type Loader, type RunResult, type ScenarioV1,
+} from "@maggioniduffy/flowsim";
 import { es } from "../i18n/es.ts";
+import type { FloodOutletAdjustment } from "./result.ts";
 
 interface SourcePeriod {
   source: string;
@@ -68,12 +71,58 @@ export function createFloodScenario(
   return checked.scenario;
 }
 
-export function exportFloodResult(built: BuiltScenario, run: RunResult) {
+/** Keep the published outlet whenever flowsim accepts its cell. */
+export async function buildFloodScenario(
+  scenario: ScenarioV1, load: Loader,
+): Promise<{ built: BuiltScenario; outletAdjustment?: FloodOutletAdjustment }> {
+  try {
+    return { built: await buildScenario(scenario, load) };
+  } catch (error) {
+    const published = scenario.terrain.outlet;
+    if (!published || !(error instanceof RangeError) || error.message !== "Outlet must lie inside the catchment") {
+      throw error;
+    }
+
+    // Use flowsim's own grid and active mask. The automatic outlet only opens cells outside that mask.
+    const { terrain } = await buildScenario({ ...scenario, terrain: { ...scenario.terrain, outlet: undefined } }, load);
+    const { grid: { nx, dx, dy }, crs, origin, active } = terrain;
+    const { default: proj4 } = await import("proj4");
+    const projection = proj4("WGS84", `+proj=utm +zone=${crs.zone}${crs.south ? " +south" : ""} +datum=WGS84 +units=m`);
+    const [east, north] = projection.forward([published.lon, published.lat]);
+    const limit = Math.hypot(dx, dy);
+    let nearest: { east: number; north: number; distance: number } | undefined;
+    // Keep the first cell in south-to-north, west-to-east order for ties at projection precision.
+    for (let i = 0; i < active.length; i++) {
+      if (!active[i]) continue;
+      const cellEast = origin.easting + (i % nx + 0.5) * dx;
+      const cellNorth = origin.northing + (Math.floor(i / nx) + 0.5) * dy;
+      const distance = Math.hypot(east - cellEast, north - cellNorth);
+      if (distance > limit || (nearest && distance >= nearest.distance - 1e-8)) continue;
+      nearest = { east: cellEast, north: cellNorth, distance };
+    }
+    if (!nearest) throw error;
+
+    const [lon, lat] = projection.inverse([nearest.east, nearest.north]);
+    const used = { lat, lon };
+    const built = await buildScenario({
+      ...scenario,
+      terrain: { ...scenario.terrain, outlet: used },
+      output: {
+        ...scenario.output,
+        points: scenario.output.points.map((point) => point.id === "outlet" ? { ...point, ...used } : point),
+      },
+    }, load);
+    return { built, outletAdjustment: { published, used, distance_m: nearest.distance } };
+  }
+}
+
+export function exportFloodResult(built: BuiltScenario, run: RunResult, outletAdjustment?: FloodOutletAdjustment) {
   // flowsim opens a numerical drain to the grid edge. Its cells are outside the catchment.
   const maxH = run.envelope.maxH.map((depth, i) => built.terrain.active[i] ? depth : 0);
-  return exportResult(built, { ...run, envelope: { ...run.envelope, maxH } }, {
+  const exported = exportResult(built, { ...run, envelope: { ...run.envelope, maxH } }, {
     solverVersion: "0.1.0",
     commit: es.debris.flood.unverified,
     verificationReport: { schemaVersion: 1, commitSha: es.debris.flood.unverified },
   });
+  return { ...exported, json: { ...exported.json, ...(outletAdjustment && { outletAdjustment }) } };
 }

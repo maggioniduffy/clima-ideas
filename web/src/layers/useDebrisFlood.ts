@@ -2,7 +2,7 @@ import { BitmapLayer } from "@deck.gl/layers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchLayerBinary, fetchLayerData, type LayerManifest } from "../api/client";
 import { runFlood, type FloodProgress } from "../flowsim/client";
-import { floodBounds, floodPixels, type FloodQuad } from "../flowsim/render";
+import { floodBounds, floodOutletMax, floodPixels, type FloodQuad } from "../flowsim/render";
 import type { FloodData, FloodResult, FloodResultsIndex } from "../flowsim/result";
 import type { FloodIndex, FloodStorms } from "../flowsim/scenario";
 import { useTheme } from "../theme/themeStore";
@@ -14,14 +14,15 @@ const RESULTS = "flood/results.json";
 type Outcome =
   | { status: "unavailable" | "loading" | "choose" | "ready" | "cancelled" | "failed" }
   | ({ status: "running" } & Partial<FloodProgress>)
-  | { status: "result"; mode: "precomputed" | "live"; data: FloodData; bounds: FloodQuad };
+  | { status: "result"; mode: "precomputed" | "live"; data: FloodData; bounds: FloodQuad; outletMaxH?: number };
 
-export type DebrisFloodState =
+export type DebrisFloodState = { notes?: string[] } & (
   | { status: "unavailable" | "loading" | "choose" }
   | { status: "ready" | "cancelled"; run: () => void }
   | { status: "failed"; run?: () => void }
   | ({ status: "running"; cancel: () => void } & Partial<FloodProgress>)
-  | { status: "result"; mode: "precomputed" | "live"; result: FloodResult };
+  | { status: "result"; mode: "precomputed" | "live"; result: FloodResult; outletMaxH?: number }
+);
 
 type Catalog = { index: FloodIndex; results: FloodResultsIndex["runs"] };
 type Selection = { layerId: string; catalog: Catalog; catchment: CatchmentFeature; t: number; cn: string };
@@ -31,7 +32,7 @@ export function useDebrisFlood(layer: LayerManifest | undefined, active: boolean
   const hasIndex = active && !!layer?.files.includes(INDEX);
   const hasResults = !!layer?.files.includes(RESULTS);
   const catalogKey = hasIndex ? JSON.stringify([layerId, layer?.updated_at, hasResults]) : null;
-  const [loaded, setLoaded] = useState<{ key: string; catalog: Catalog | null }>();
+  const [loaded, setLoaded] = useState<{ key: string; catalog?: Catalog | null; notes?: string[] }>();
   const [view, setView] = useState<{ selection: Selection; outcome: Outcome }>();
   const pending = useRef<AbortController | null>(null);
   const theme = useTheme();
@@ -40,20 +41,28 @@ export function useDebrisFlood(layer: LayerManifest | undefined, active: boolean
     if (!catalogKey || !layerId) return;
     const controller = new AbortController();
     const { signal } = controller;
-    Promise.all([
-      fetchLayerData<FloodIndex>(layerId, INDEX, signal),
-      hasResults ? fetchLayerData<FloodResultsIndex>(layerId, RESULTS, signal) : null,
-    ]).then(([index, results]) => {
-      if (index.version !== 1 || (results && results.version !== 1)) throw new Error("Unsupported flood data version");
-      if (!signal.aborted) setLoaded({ key: catalogKey, catalog: { index, results: results?.runs ?? [] } });
-    }).catch(() => {
-      if (!signal.aborted) setLoaded({ key: catalogKey, catalog: null });
-      controller.abort();
-    });
+    const load = async () => {
+      let notes: string[] | undefined;
+      try {
+        const index = await fetchLayerData<FloodIndex>(layerId, INDEX, signal);
+        if (index.version !== 1) throw new Error("Unsupported flood data version");
+        signal.throwIfAborted();
+        notes = index.notes;
+        setLoaded({ key: catalogKey, notes });
+        const results = hasResults ? await fetchLayerData<FloodResultsIndex>(layerId, RESULTS, signal) : null;
+        if (results && results.version !== 1) throw new Error("Unsupported flood data version");
+        if (!signal.aborted) setLoaded({ key: catalogKey, notes, catalog: { index, results: results?.runs ?? [] } });
+      } catch {
+        if (!signal.aborted) setLoaded({ key: catalogKey, notes, catalog: null });
+        controller.abort();
+      }
+    };
+    void load();
     return () => controller.abort();
   }, [catalogKey, layerId, hasResults]);
 
-  const catalog = catalogKey != null && loaded?.key === catalogKey ? loaded.catalog : undefined;
+  const current = catalogKey != null && loaded?.key === catalogKey ? loaded : undefined;
+  const catalog = current?.catalog;
   const selection = useMemo<Selection | null>(() => (
     catalog && layerId && catchment && cn != null ? { catalog, layerId, catchment, t, cn } : null
   ), [catalog, layerId, catchment, t, cn]);
@@ -76,10 +85,10 @@ export function useDebrisFlood(layer: LayerManifest | undefined, active: boolean
             || result.maxH.shape[0] !== result.grid.ny || result.maxH.shape[1] !== result.grid.nx) {
             throw new Error("Flood result and raster do not match");
           }
-          const maxH = readSideFile(result.maxH, bytes);
-          const bounds = await floodBounds(result.grid);
+          const data = { result, maxH: readSideFile(result.maxH, bytes) };
+          const [bounds, outletMaxH] = await Promise.all([floodBounds(result.grid), floodOutletMax(data)]);
           if (!controller.signal.aborted) setView({
-            selection, outcome: { status: "result", mode: "precomputed", data: { result, maxH }, bounds },
+            selection, outcome: { status: "result", mode: "precomputed", data, bounds, outletMaxH },
           });
         } catch {
           if (!controller.signal.aborted) setView({ selection, outcome: { status: "failed" } });
@@ -113,8 +122,8 @@ export function useDebrisFlood(layer: LayerManifest | undefined, active: boolean
       signal.throwIfAborted();
       const data = await runFlood({ index, storms, catchment, t, cn, dem }, signal, (progress) => show({ ...progress, status: "running" }));
       signal.throwIfAborted();
-      const bounds = await floodBounds(data.result.grid);
-      show({ status: "result", mode: "live", data, bounds });
+      const [bounds, outletMaxH] = await Promise.all([floodBounds(data.result.grid), floodOutletMax(data)]);
+      show({ status: "result", mode: "live", data, bounds, outletMaxH });
     } catch {
       show({ status: "failed" });
       controller.abort();
@@ -151,10 +160,12 @@ export function useDebrisFlood(layer: LayerManifest | undefined, active: boolean
   }, [overlay, theme]);
 
   let state: DebrisFloodState;
-  if (outcome.status === "result") state = { status: "result", mode: outcome.mode, result: outcome.data.result };
+  if (outcome.status === "result") state = {
+    status: "result", mode: outcome.mode, result: outcome.data.result, outletMaxH: outcome.outletMaxH,
+  };
   else if (outcome.status === "running") state = { ...outcome, cancel };
   else if (outcome.status === "ready" || outcome.status === "cancelled") state = { ...outcome, run };
   else if (outcome.status === "failed") state = { status: "failed", run: canRun ? run : undefined };
   else state = { status: outcome.status };
-  return { state, layer: deckLayer };
+  return { state: { ...state, notes: current?.notes }, layer: deckLayer };
 }

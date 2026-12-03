@@ -162,7 +162,9 @@ def test_cli_writes_only_ranked_inputs_and_native_dem_cells(tmp_path, monkeypatc
     command = ["debris", "flowsim-inputs", str(layer), "--dem-dir", str(tile_dir)]
     result = CliRunner().invoke(app, command)
     assert result.exit_code == 0, result.output or result.exception
-    assert (layer / "manifest.json").read_text() == manifest_text
+    updated = json.loads((layer / "manifest.json").read_text())
+    assert list(updated) == list(manifest)
+    assert updated == {**manifest, "files": [*manifest["files"], "flood/index.json"]}
     assert {p: p.stat().st_mtime_ns for p in tile_dir.iterdir()} == source_stats
     index = json.loads((layer / "flood/index.json").read_text())
     assert index["ids"] == ["7"]
@@ -193,6 +195,7 @@ def test_cli_writes_only_ranked_inputs_and_native_dem_cells(tmp_path, monkeypatc
                     assert actual == value
     explicit = CliRunner().invoke(app, [*command, "--ids", "9,8"])
     assert explicit.exit_code == 0, explicit.output or explicit.exception
+    assert json.loads((layer / "manifest.json").read_text()) == updated
     assert json.loads((layer / "flood/index.json").read_text())["ids"] == ["9", "8"]
     assert CliRunner().invoke(app, [*command, "--ids", "../7"]).exit_code != 0
 

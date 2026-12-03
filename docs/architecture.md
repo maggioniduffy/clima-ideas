@@ -57,8 +57,16 @@ Las teselas faltantes se descargan a una caché temporal.
   alrededor del rectángulo de la cuenca y NaN como valor sin datos.
 - `flood/results.json`, si existe, lista las corridas y sus archivos de resultados.
 
-El manifiesto conserva los archivos originales. La API sirve los dos índices opcionales y los
-archivos declarados en sus listas `files`, mediante `GET /layers/{id}/data?file=flood/…`.
+Cuando la celda de la salida publicada queda fuera de la máscara, el simulador usa el centro activo
+más cercano dentro de una diagonal de celda. Guarda las dos coordenadas y la distancia del ajuste,
+que se muestra en el panel como un criterio propio sin verificar. Si se supera el límite, falla la corrida.
+
+Desde `web/`, `pnpm flowsim:batch LAYER_DIR` simula en CPU las 20 cuencas de mayor caudal pico
+(T 10, CN 85) para todos los períodos de retorno y el escenario CN central. Con `--ids`, `--t`
+y `--cn` se puede acotar la selección. Las corridas completas con la misma entrada se reutilizan.
+
+El comando de insumos agrega `flood/index.json` al manifiesto. El batch agrega `flood/results.json`.
+La API sirve los dos índices y los archivos de sus listas `files` mediante `GET /layers/{id}/data?file=flood/…`.
 Las listas usan rutas relativas a la capa y contenidas en `flood/`.
 
 `data/` no está en git. Las capas pesadas se construyen en Actions y se bajan a mano; sin ellas, el visor local

@@ -1,4 +1,4 @@
-import type { FloodGrid } from "./result";
+import type { FloodData, FloodGrid } from "./result";
 import type { Theme } from "../theme/themeStore";
 import { tokens } from "../theme/tokens";
 
@@ -8,9 +8,13 @@ export const DEPTH_STOPS = [0.05, 0.1, 0.25, 0.5, 1] as const;
 type LonLat = [number, number];
 export type FloodQuad = [LonLat, LonLat, LonLat, LonLat];
 
-export async function floodBounds({ crs, origin, dx, dy, nx, ny }: FloodGrid): Promise<FloodQuad> {
+async function floodProjection({ zone, south }: FloodGrid["crs"]) {
   const { default: proj4 } = await import("proj4");
-  const projection = proj4(`+proj=utm +zone=${crs.zone}${crs.south ? " +south" : ""} +datum=WGS84 +units=m`, "WGS84");
+  return proj4(`+proj=utm +zone=${zone}${south ? " +south" : ""} +datum=WGS84 +units=m`, "WGS84");
+}
+
+export async function floodBounds({ crs, origin, dx, dy, nx, ny }: FloodGrid): Promise<FloodQuad> {
+  const projection = await floodProjection(crs);
   const { easting: west, northing: south } = origin;
   const east = west + nx * dx;
   const north = south + ny * dy;
@@ -20,6 +24,20 @@ export async function floodBounds({ crs, origin, dx, dy, nx, ny }: FloodGrid): P
     projection.forward<LonLat>([east, north]),
     projection.forward<LonLat>([east, south]),
   ];
+}
+
+export async function floodOutletMax({ result, maxH }: FloodData): Promise<number | undefined> {
+  const outlet = result.points.find((point) => point.id === "outlet");
+  // Flowsim exports a series only when the outlet projects onto an active catchment cell.
+  if (!outlet?.series.length) return;
+  const { crs, origin, dx, dy, nx, ny } = result.grid;
+  const projection = await floodProjection(crs);
+  const [east, north] = projection.inverse<LonLat>([outlet.lon, outlet.lat]);
+  const col = Math.floor((east - origin.easting) / dx);
+  const row = Math.floor((north - origin.northing) / dy);
+  if (col < 0 || row < 0 || col >= nx || row >= ny) return;
+  const depth = maxH[row * nx + col];
+  if (Number.isFinite(depth)) return depth;
 }
 
 export function floodPixels(maxH: Float32Array, { nx, ny }: FloodGrid, theme: Theme) {

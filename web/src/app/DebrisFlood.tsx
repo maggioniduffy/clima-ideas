@@ -5,9 +5,13 @@ import type { FloodResult } from "../flowsim/result";
 const copy = es.debris.flood;
 const ramp = copy.depthTicks.map((_, i) => `var(--rain-${i}) ${i * 20}% ${(i + 1) * 20}%`).join(", ");
 
-function FloodDetails({ result, mode }: { result: FloodResult; mode: "precomputed" | "live" }) {
-  const samples = result.points.find((point) => point.id === "outlet")?.series ?? result.points[0]?.series;
-  const depth = samples?.length ? samples.reduce((max, sample) => Math.max(max, sample.depth_m), -Infinity) : null;
+function FloodDetails({ result, mode, outletMaxH }: {
+  result: FloodResult; mode: "precomputed" | "live"; outletMaxH?: number;
+}) {
+  const samples = result.points.find((point) => point.id === "outlet")?.series;
+  const sampledDepth = samples?.reduce((max, sample) => Math.max(max, sample.depth_m), -Infinity);
+  const depth = samples?.length ? outletMaxH ?? sampledDepth : undefined;
+  const sampled = depth != null && outletMaxH == null;
 
   return (
     <>
@@ -24,9 +28,10 @@ function FloodDetails({ result, mode }: { result: FloodResult; mode: "precompute
         <p className="conv-note">{copy.source(result.sources.source, result.sources.period)}</p>
       </div>
       <dl className="kv debris-kv">
-        <dt>{copy.outletDepth}</dt>
+        <dt>{sampled ? copy.sampledOutletDepth(result.metadata.snapshotIntervalS) : copy.outletDepth}</dt>
         <dd className="num">{depth == null ? copy.noData : copy.metres(depth)}</dd>
       </dl>
+      {result.outletAdjustment && <p className="conv-note">{copy.outletAdjustment(result.outletAdjustment.distance_m)}</p>}
       <p className="conv-note">{copy.downstream}</p>
       <div>
         <p className="conv-label">{copy.provenance}</p>
@@ -61,7 +66,15 @@ export function DebrisFlood({ state }: { state: DebrisFloodState }) {
         </div>
       )}
       {run && <button type="button" onClick={run}>{copy.simulate}</button>}
-      {status === "result" && <FloodDetails result={state.result} mode={state.mode} />}
+      {status === "result" && <FloodDetails result={state.result} mode={state.mode} outletMaxH={state.outletMaxH} />}
+      {!!state.notes?.length && (
+        <details>
+          <summary>{copy.notes}</summary>
+          <ul className="debris-caveats">
+            {state.notes.map((note, i) => <li className="conv-note" key={i}>{note}</li>)}
+          </ul>
+        </details>
+      )}
     </section>
   );
 }

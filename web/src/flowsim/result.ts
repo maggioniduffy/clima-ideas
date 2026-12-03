@@ -2,8 +2,14 @@ import type { exportResult, SideFileRef } from "@maggioniduffy/flowsim";
 
 type ExportedResult = ReturnType<typeof exportResult>["json"];
 export type FloodGrid = ExportedResult["grid"];
+export interface FloodOutletAdjustment {
+  published: { lat: number; lon: number };
+  used: { lat: number; lon: number };
+  distance_m: number;
+}
+
 export type FloodResult = Pick<ExportedResult, "schemaVersion" | "metadata" | "provenance" | "grid" | "points" | "sources">
-  & { verificationStatus: string; maxH: SideFileRef<"m"> };
+  & { verificationStatus: string; maxH: SideFileRef<"m">; outletAdjustment?: FloodOutletAdjustment };
 
 export interface FloodData {
   result: FloodResult;

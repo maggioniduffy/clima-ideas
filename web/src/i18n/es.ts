@@ -331,6 +331,13 @@ export const es = {
       downstream: "No se simula aguas abajo de la salida de la cuenca.",
       depth: "Profundidad máxima (m)",
       outletDepth: "Profundidad máxima en la salida",
+      outletAdjustment: (distance: number) =>
+        `Salida corrida ${distance.toLocaleString("es-AR", { maximumFractionDigits: 1 })} m al centro de la celda más cercana (criterio propio, sin verificar)`,
+      sampledOutletDepth: (seconds: number) => {
+        const interval = seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} s`;
+        return `Profundidad máxima en la salida (muestras cada ${interval})`;
+      },
+      notes: "Notas del modelo",
       metres: (depth: number) => `${depth.toLocaleString("es-AR", { maximumFractionDigits: 3 })} m`,
       depthTicks: ["0,05", "0,1", "0,25", "0,5", "≥1"],
       cut: "Bajo 0,05 m: transparente (criterio propio, sin verificar).",

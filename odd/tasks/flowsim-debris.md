@@ -34,6 +34,16 @@ Package contract: `docs/research/flowsim-handoff.md` (copy of the user's hand-of
   stated in the legend). Only the catchment is simulated: nothing is computed downstream of the outlet, and the panel says so.
 - **S8 Batch.** Top 20 ranked by peak at T 10 and CN 85, × 6 T, CN 85 (120 runs), resumable, CPU, a failed run is listed and does not stop the rest.
 - **S9 Publish.** `flood/` files reach R2 and the local API. Uploading and deploying ask the user first.
+- **S10 Text toggles, whole app.** User: "The text here 'Fuentes...' make it toggle, and if needed toggle inside toggle to reduce text
+  load. Do it all across the app." One shared component, closed by default, in every panel, card and legend. Sources, periods, licenses,
+  method and long notes go inside; long lists get one toggle per entry inside. Always outside (parent decision): "sin verificar…" status and
+  the S6 notice, "Experimental", links to official warnings, uncertainty, forecast issue date, the † extrapolation line, errors, units and
+  color scales, and map attribution (IGN / Natural Earth / base map). Every toggle holding a source says so in its label.
+- **S11 Perspectiva.** User approved `docs/design/perspectiva.svg` (option A; "only 'Lluvia fuerte' or whatever the model measures").
+  1–10 day tab as drawn: event name and its definition from the data, three comparison groups, chart, "Confianza" strip, tables in
+  toggles. Groups: below if `p_high < clim_low`, above if `p_low > clim_high`, else usual; a capped or missing value is never put in a
+  group (listed as "sin datos" or "tope", as it applies). Color means kind of data only. Same style for Estacional and Caudal alto (assumption,
+  stated to the user): tables in toggles, results as a graphic, existing texts kept.
 
 Constraints for all: code and file names in English, UI in Spanish; no commits, pushes or uploads by workers; nothing invented.
 Machine limits: each worker ≤ 3 GB and 300 % CPU for heavy commands (`systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0
@@ -45,6 +55,8 @@ Machine limits: each worker ≤ 3 GB and 300 % CPU for heavy commands (`systemd-
 - [x] T1 (S3 index/storms/dem, S4, S9 code) backend — Codex worker (role override + parallel with T2); commit `feat(debris): flowsim inputs`
 - [x] T2 (S5, S6, S7) web — Codex worker (parallel with T1); commit `feat(web): flood extent`; seam fixes in T3
 - [ ] T3 (S8, S3 results, S3b, S6 fixes) batch runner, e2e fixture and spec — Codex worker after T1, T2
+- [ ] T3b (S10) text toggles across the web app — Codex worker, after T3 (same files); own pull request (PR 4)
+- [ ] T3c (S11) Perspectiva redesign — Codex worker, after T3b; in PR 4
 - [ ] T3v independent check of T1–T3 — fresh worker, one round (risk items 5, 6)
 - [ ] T4 (S8) real run — after T3v
 - [ ] T5 (S9) publish and deploy — ask the user
@@ -74,3 +86,28 @@ Machine limits: each worker ≤ 3 GB and 300 % CPU for heavy commands (`systemd-
   matrix, placement error <= 0.201 m. Review findings, sent to T3: (a) seam: T1 was told to keep the manifest unchanged while T2 looks for
   the flood files in it, so the panel would never show (conflicting parent specs) -> S3b; (b) index notes (Manning, storm, table excess)
   are not shown; (c) the outlet depth called "máxima" comes from samples every 30 min.
+- L6 (2026-12-03, user, with a screenshot of the flood panel): "[Image #1] The text here 'Fuentes...' make it toggle, and if needed toggle
+  inside toggle to reduce text load. Do it all across the app. /orchestration /design-taste-frontend /design-taste-frontend-v2-experimental".
+  This loosens "todo dato modelado muestra fuente y período" from on-screen to one tap away; S10 lists what stays visible.
+- L7 (2026-12-03, user): "Let's toggle the whole tables too in 'Perspectiva' and make it more semantic and didactic, using semantic colors,
+  telling the results in a graphic and/or natural language. Make a svg first showing me the design". Design drawn from the live
+  outlook of 2026-12-03 (Confluencia); no code until the user approves. Open decision: color by comparison (option B) conflicts with
+  the CLAUDE.md / plan 06 rule on colors.
+- L8 (2026-12-03, user): "Option A but tell WHAT is likely or not to happen, show the design with the whole right panel". Drawn, not built; waits for approval.
+- L9 (2026-12-03, user): "Noooo too verbose I meant only 'Lluvia fuerte' or whatever the model measures". Cards and sentences removed.
+- L10 (2026-12-03, user): "OK" to the short design and to the rule exception. Written into `plan/06-forecast.md` and `CLAUDE.md`. Noted, not
+  investigated: plan says valid_date = issue day + lead, live data has lead 1 on the issue day.
+- T3b launched early (2026-12-03, user: "can you launch T3b?") in child worktree `flowsim-toggles`; the debris panel files wait for T3.
+- T3 question (2026-12-03): flowsim rejects an outlet whose 30 m cell centre is outside the polygon. Parent check over all 476 ranked:
+  53 fail, 3 in the top 20 (207, 146, 54). Decision: move to the nearest active cell within one cell diagonal, record and show it
+  ("sin verificar"). Real runs: 184 took 823 s (with pauses and other work), 185 took 463 s, so the earlier "few hours" for 120 runs was too low.
+  Outlet depths of 3.5–3.7 m look suspicious; worker is diagnosing before any real batch.
+- 2026-12-03, user (verbatim): "after this, you merge t3b and t3a because of conflict. I see in t3b a screenshot showing 'Intensidad (mm/hh)' too close to the edges and I think that was solved. If not, fix it across the whole app"
+  - Evidence: already fixed in `0b906a0a`, on `origin/main` but not in this branch or T3b (both start from `437f842c`). On `origin/main` every `flood-axis` title uses the roomier position (ArResponse, Convection, ConvectionReplay, FloodEventCard, FloodStation, Hindcast).
+  - Parent integration order once T3 and T3b are both done: commit T3, merge `origin/main`, apply T3b. Files changed on both sides: T3/T3b `es.ts`; T3b/main ArResponseChart, ConvectionPanel, ConvectionReplay, FloodEventCard, FloodStationPanel, HindcastPanel, Shell, `es.ts`; T3/main `test_publish.py`, `es.ts`. Keep main's chart positions and sizes.
+  - Check after the merge: axis titles at 390 and 1440 px, light and dark; the convection replay chart shrinks when its "Fuentes" is open (T3b screenshot).
+- 2026-12-03, T3b done: reviewed, focused tests rerun, committed on `maggioniduffy/flowsim-toggles` as 6fa06556. Worker moved the replay sources out of the chart column; recheck after merge. Merge waits for T3.
+- 2026-12-03, user "yes": launch T3c now in the T3b worktree, Perspectiva tab only (Estacional and Caudal alto wait for an approved drawing). `origin/main` merged there without conflicts (`b248edf0`): tsc clean, vitest 438 passed. Final integration: commit T3 here, then merge `maggioniduffy/flowsim-toggles`.
+- 2026-12-03, user "Yes": add the Actions workflow to PR 3 after T3; ask before pushing it or starting runs.
+- 2026-12-03, T3 done: focused vitest 25 and pytest 27 passed on parent rerun; worker full vitest 435, e2e debris 2. 467 of 476 build (423 unchanged, 44 moved, 9 beyond 42.4 m: 70, 802, 696, 625, 197, 831, 792, 710, 800; none in the top 20).
+- Outlet diagnosis (184, 185, 207): maxima 3.5, 3.7, 3.6 m are ponding, still at the maximum at 30 h. flowsim gives every drain cell the outlet bed (flat) and its `outflow` edge is a zero-gradient ghost with the same bed, so subcritical water has nothing pulling it out. Parent is testing a sloped drain on 185 (scratch only). No batch until the user decides.

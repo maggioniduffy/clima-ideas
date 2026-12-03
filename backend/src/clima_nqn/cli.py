@@ -149,7 +149,7 @@ def debris_flowsim_inputs(
         Path, typer.Option(help="Directorio GLO-30 de solo lectura. Las descargas van a una caché temporal.")
     ] = dem.RAW_DIR,
 ) -> None:
-    """Genera tormentas de diseño y recortes de terreno para flowsim dentro de flood/."""
+    """Genera insumos para flowsim dentro de flood/ y agrega su índice al manifiesto."""
     from clima_nqn.stages.debris.flowsim_inputs import write_inputs
 
     try:
