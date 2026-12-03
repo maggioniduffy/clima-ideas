@@ -54,13 +54,13 @@ Machine limits: each worker ≤ 3 GB and 300 % CPU for heavy commands (`systemd-
 - [x] T0 (S1) plan rewrite and this document — inline (documentation)
 - [x] T1 (S3 index/storms/dem, S4, S9 code) backend — Codex worker (role override + parallel with T2); commit `feat(debris): flowsim inputs`
 - [x] T2 (S5, S6, S7) web — Codex worker (parallel with T1); commit `feat(web): flood extent`; seam fixes in T3
-- [ ] T3 (S8, S3 results, S3b, S6 fixes) batch runner, e2e fixture and spec — Codex worker after T1, T2
-- [ ] T3b (S10) text toggles across the web app — Codex worker, after T3 (same files); own pull request (PR 4)
-- [ ] T3c (S11) Perspectiva redesign — Codex worker, after T3b; in PR 4
-- [ ] T3v independent check of T1–T3 — fresh worker, one round (risk items 5, 6)
-- [ ] T4 (S8) real run — after T3v
-- [ ] T5 (S9) publish and deploy — ask the user
-- [ ] T6 close `plan.md`, `plan/04`, `docs/architecture.md` — inline
+- [x] T3 (S8, S3 results, S3b, S6 fixes) batch runner, e2e fixture and spec — Codex worker after T1, T2
+- [x] T3b (S10) text toggles across the web app — Codex worker, after T3 (same files); own pull request (PR 4)
+- [x] T3c (S11) Perspectiva redesign — Codex worker, after T3b; in PR 4
+- [x] T3v independent check of T1–T3 — fresh worker, one round (risk items 5, 6)
+- [x] T4 (S8) real run — after T3v
+- [x] T5 (S9) publish and deploy — ask the user
+- [x] T6 close `plan.md`, `plan/04`, `docs/architecture.md` — inline
 
 ## Log
 
@@ -114,7 +114,7 @@ Machine limits: each worker ≤ 3 GB and 300 % CPU for heavy commands (`systemd-
 - 2026-12-03, sloped drain test on 185 (scratch): outlet max 3.74 m flat, 0.71 m at 1 %, 0.65 m at 5 %; 1,591 wet cells in all three; 34 cells change by more than 1 cm, all within 309 m of the outlet. User asked to choose A (fix here, 1 %), B (fix in flowsim) or C (hide near the outlet); not answered yet.
 - 2026-12-03, T3c committed (`fbc6fd2a`), T3b+T3c+`origin/main` merged here without conflicts. T3d launched: debris/flood toggles, approved SVG symbols and colors, label check. Actions workflow worker launched.
 - 2026-12-03, user (verbatim): "A but record B to tell flowsim". A = 1 % drain slope in the app, one shared place (`buildFloodScenario`) for batch and browser. B recorded in `docs/research/flowsim-outlet-drain.md`, not sent.
-- [ ] T3e (S5) sloped drain — Codex worker, after T3d and the workflow worker release `es.ts`, `DebrisFlood.tsx` and the batch tests. Must: lower only drain cells (never active cells), record slope in the result and panel as "sin verificar", change `inputsSha256` so flat-drain results are not reused, rebuild the e2e fixture, rerun 184, 185 and 207.
+- [x] T3e (S5) sloped drain — Codex worker, after T3d and the workflow worker release `es.ts`, `DebrisFlood.tsx` and the batch tests. Must: lower only drain cells (never active cells), record slope in the result and panel as "sin verificar", change `inputsSha256` so flat-drain results are not reused, rebuild the e2e fixture, rerun 184, 185 and 207.
 - 2026-12-03, Actions workflow reviewed (parent renamed the hidden `.flowsim` dir: upload-artifact skips hidden files by default). Hosted run unverified.
 - 2026-12-03, T3d done: reviewed, 51 focused tests rerun by the parent; worker vitest 462, Playwright 53 (2 optional skipped), 68 axis titles at least 5 px from the edge. T3e launched.
 - 2026-12-03, T3e worker (ctx_74e7102e275b) stopped: Codex workspace out of credits; Orca retries it at 15:20 local. Partial edits left in place. No provider change without the user.
@@ -122,6 +122,11 @@ Machine limits: each worker ≤ 3 GB and 300 % CPU for heavy commands (`systemd-
 - [x] T3e (S5) sloped drain. Parent review and 71 focused tests passed; worker vitest 497, Playwright debris 2. Outlet max flat -> sloped: 184 3.49 -> 0.60, 185 3.74 -> 0.71, 207 3.21 -> 0.64 m (the earlier 3.63 m for 207 was the grid maximum, not the outlet). Changes over 1 cm stay within 309 m.
 - T3v launched: one Terra read-only verification of S1-S11 on the branch.
 - 2026-12-03, T3v (Terra, `e2c0d042`): S1, S3-S5, S3b, S6, S7, S9, S11 pass; S8 and S10 not provable end to end; S2 fails (no live rerun when a precomputed result exists). 476 outlets: 467 build, all with a non-empty drain. Storm oracle within 4e-14 mm/h; outlet cell 16 m from the published point. Backend 892 passed, 1 known baseline failure. Playwright stopped by heat: 31 passed, 7 timed out, 17 not run, so unproven.
-- [ ] T3f (S2) live rerun on a precomputed result, plus the full Playwright suite on a cool machine.
+- [x] T3f (S2) live rerun on a precomputed result, plus the full Playwright suite on a cool machine.
 - [x] T3f (S2) live rerun with a precomputed result. Parent review and 26 focused tests passed; worker vitest 507, all 53 required Playwright tests green (2 optional skipped), some after cool restarts limited to unfinished specs. Next: user OK to push and open PRs.
 - 2026-12-03, user: "1. No, set it to be automTICALLY / 2. Ok / Push and PR". `deploy-web.yml` already deploys on a push to `main` that touches `web/`, so nothing changed. PR slices, each targeting `main`, merged in order: PR1 `4a5e7112..e4c9fa68`, PR2 `faf320eb`, PR3 `b7cc7873..f0f1c690`, PR4 the rest. The repo keeps merged branches, so stacked bases would merge into the wrong branch.
+- 2026-12-03, PRs 60-63 merged by the user, web deployed. Live panel says "La simulación no está disponible" because flood/ is not on R2 (404). Hosted test started: catchment 207, 6 return periods.
+- 2026-12-03, user: "run the 120 simulations". Hosted run 47157518643 started (top 20, all T, hsg-c).
+- 2026-12-03, runs: test 47157314365 (207, 17 min) and 47157518643 (120 runs, 52 min) passed. Hashes, shapes and labels checked; depths do not decrease with T. 11 catchments look reasonable; 9 doubtful (54, 649, 247, 446: catchment edge on the grid; 139, 586, 761, 781, 816: raised ground, cause unverified).
+- 2026-12-03, user: "1. Give me coordinates or something to check on maps / 2. Ok" (publish the 11), "A" (publish from GitHub), "Run it completely". PR 64 merged; run 47173857225 uploaded 149 objects. All 146 flood files match the prepared set; live panel checked on 184, T 100.
+- 2026-12-03, user: "the aluviones are weir anyway, leave it here. Update docs only". Closed without fixing the 9 catchments. Not sent: the flowsim upstream issue. Unproven: GPU runs, real-flood comparison, hosted failed-job rerun, live "Simular" on the site.
