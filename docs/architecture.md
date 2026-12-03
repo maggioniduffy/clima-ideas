@@ -74,6 +74,25 @@ El comando de insumos agrega `flood/index.json` al manifiesto. El batch agrega `
 La API sirve los dos índices y los archivos de sus listas `files` mediante `GET /layers/{id}/data?file=flood/…`.
 Las listas usan rutas relativas a la capa y contenidas en `flood/`.
 
+#### Publicación de simulaciones de aluviones
+
+En GitHub Actions, abre **Publicar aluviones**, ingresa el `run_id` de una ejecución exitosa de
+`flowsim-batch.yml` en `main` de este repositorio y los `ids` de cuenca separados por comas.
+Con `publish` desactivado, la ejecución lista los objetos en el resumen. Para subirlos, inicia el
+workflow desde `main` con `publish` activado. La segunda tarea usa el mismo artefacto que preparó
+la primera. Las claves de R2 solo se usan en el paso de subida.
+
+La selección toma el artefacto final más reciente disponible de la ejecución indicada. Exige las
+seis corridas `hsg-c` por cuenca, verifica los SHA-256 de maxH y compara `catchments.geojson` y
+`peaks.json` byte por byte con los archivos públicos. La publicación actualiza la capa
+`debris-catchments` y su entrada en `layers.json`. La subida comparte el grupo de concurrencia
+`forecast-daily` con la actualización del pronóstico. Las escrituras que se ejecuten fuera de ese
+grupo todavía pueden coincidir con la actualización de `layers.json`.
+
+Para preparar un subconjunto local, usa `clima-nqn debris flood-select --source DIR --out DIR --ids 184,185`.
+El directorio de destino debe ser nuevo. La selección mantiene el orden de los índices y copia el
+archivo de tormentas, los archivos de las corridas elegidas y los archivos generales de la capa.
+
 `data/` no está en git. Las capas pesadas se construyen en Actions y se bajan a mano; sin ellas, el visor local
 queda vacío o, con `CLIMA_NQN_DATA=e2e/fixtures/processed`, muestra solo los 2 eventos sintéticos de los fixtures.
 Capa `ar-events` completa (433 eventos, ~37 MB), desde la corrida de `ar-catalog.yml`:
