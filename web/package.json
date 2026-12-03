@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "flowsim:batch": "node scripts/flowsim-batch.ts"
   },
   "dependencies": {
     "@deck.gl/core": "^9.4.1",

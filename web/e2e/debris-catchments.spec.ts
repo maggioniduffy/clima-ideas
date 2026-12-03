@@ -93,3 +93,32 @@ test("debris: choose a catchment and inspect its panel", async ({ page }) => {
   await expect(page.getByTestId("map-canvas")).not.toHaveAttribute("data-deck-layers", /debris-catchments/);
   expect(errors).toEqual([]);
 });
+
+test("debris: precomputed and live flood extents for a synthetic catchment", async ({ page }) => {
+  await page.goto("/");
+  await setLayer(page, "debris-catchments", true);
+  await page.getByTestId("debris-rank-1").click();
+  const flood = page.getByTestId("debris-flood");
+  const canvas = page.getByTestId("map-canvas");
+  await expect(canvas).toHaveAttribute("data-deck-layers", /debris-flood/);
+  await expect(flood.getByTestId("debris-flood-mode")).toHaveText("Precalculada · CPU");
+  await expect(flood.getByText("sin verificar para sitios reales", { exact: true })).toBeVisible();
+  await expect(flood.getByText("Modelo verificado con casos de referencia; sin verificar para sitios reales", { exact: true })).toBeVisible();
+  await expect(flood.getByTestId("debris-flood-provenance")).toContainText("caso sintético");
+  const notes = flood.locator("details");
+  await expect(notes).not.toHaveAttribute("open");
+  await notes.getByText("Notas del modelo").click();
+  await expect(notes.getByText(/Manning n = 0,035/)).toBeVisible();
+
+  await page.getByTestId("debris-t-5").click();
+  await expect(canvas).not.toHaveAttribute("data-deck-layers", /debris-flood/);
+  await flood.getByRole("button", { name: "Simular" }).click();
+  await expect(flood.getByTestId("debris-flood-mode")).toContainText("En vivo", { timeout: 20_000 });
+  await expect(canvas).toHaveAttribute("data-deck-layers", /debris-flood/);
+
+  await page.getByTestId("debris-t-100").click();
+  await flood.getByRole("button", { name: "Simular" }).click();
+  await expect(flood.getByText(/^Simulando en/)).toBeVisible();
+  await page.getByTestId("debris-t-10").click();
+  await expect(flood.getByTestId("debris-flood-mode")).toHaveText("Precalculada · CPU");
+});

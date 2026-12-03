@@ -97,3 +97,17 @@ Machine limits: each worker ≤ 3 GB and 300 % CPU for heavy commands (`systemd-
 - L9 (2026-12-03, user): "Noooo too verbose I meant only 'Lluvia fuerte' or whatever the model measures". Cards and sentences removed.
 - L10 (2026-12-03, user): "OK" to the short design and to the rule exception. Written into `plan/06-forecast.md` and `CLAUDE.md`. Noted, not
   investigated: plan says valid_date = issue day + lead, live data has lead 1 on the issue day.
+- T3b launched early (2026-12-03, user: "can you launch T3b?") in child worktree `flowsim-toggles`; the debris panel files wait for T3.
+- T3 question (2026-12-03): flowsim rejects an outlet whose 30 m cell centre is outside the polygon. Parent check over all 476 ranked:
+  53 fail, 3 in the top 20 (207, 146, 54). Decision: move to the nearest active cell within one cell diagonal, record and show it
+  ("sin verificar"). Real runs: 184 took 823 s (with pauses and other work), 185 took 463 s, so the earlier "few hours" for 120 runs was too low.
+  Outlet depths of 3.5–3.7 m look suspicious; worker is diagnosing before any real batch.
+- 2026-12-03, user (verbatim): "after this, you merge t3b and t3a because of conflict. I see in t3b a screenshot showing 'Intensidad (mm/hh)' too close to the edges and I think that was solved. If not, fix it across the whole app"
+  - Evidence: already fixed in `0b906a0a`, on `origin/main` but not in this branch or T3b (both start from `437f842c`). On `origin/main` every `flood-axis` title uses the roomier position (ArResponse, Convection, ConvectionReplay, FloodEventCard, FloodStation, Hindcast).
+  - Parent integration order once T3 and T3b are both done: commit T3, merge `origin/main`, apply T3b. Files changed on both sides: T3/T3b `es.ts`; T3b/main ArResponseChart, ConvectionPanel, ConvectionReplay, FloodEventCard, FloodStationPanel, HindcastPanel, Shell, `es.ts`; T3/main `test_publish.py`, `es.ts`. Keep main's chart positions and sizes.
+  - Check after the merge: axis titles at 390 and 1440 px, light and dark; the convection replay chart shrinks when its "Fuentes" is open (T3b screenshot).
+- 2026-12-03, T3b done: reviewed, focused tests rerun, committed on `maggioniduffy/flowsim-toggles` as 6fa06556. Worker moved the replay sources out of the chart column; recheck after merge. Merge waits for T3.
+- 2026-12-03, user "yes": launch T3c now in the T3b worktree, Perspectiva tab only (Estacional and Caudal alto wait for an approved drawing). `origin/main` merged there without conflicts (`b248edf0`): tsc clean, vitest 438 passed. Final integration: commit T3 here, then merge `maggioniduffy/flowsim-toggles`.
+- 2026-12-03, user "Yes": add the Actions workflow to PR 3 after T3; ask before pushing it or starting runs.
+- 2026-12-03, T3 done: focused vitest 25 and pytest 27 passed on parent rerun; worker full vitest 435, e2e debris 2. 467 of 476 build (423 unchanged, 44 moved, 9 beyond 42.4 m: 70, 802, 696, 625, 197, 831, 792, 710, 800; none in the top 20).
+- Outlet diagnosis (184, 185, 207): maxima 3.5, 3.7, 3.6 m are ponding, still at the maximum at 30 h. flowsim gives every drain cell the outlet bed (flat) and its `outflow` edge is a zero-gradient ghost with the same bed, so subcritical water has nothing pulling it out. Parent is testing a sloped drain on 185 (scratch only). No batch until the user decides.

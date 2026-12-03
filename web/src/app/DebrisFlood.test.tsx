@@ -35,6 +35,39 @@ test("the published layer has an unavailable message and no simulate button", ()
   expect(screen.queryByRole("button")).toBeNull();
 });
 
+test("index notes are collapsed and kept verbatim even when a simulation is unavailable", () => {
+  render(<DebrisFlood state={{ status: "unavailable", notes: ["Nota de un caso sintético."] }} />);
+  const summary = screen.getByText("Notas del modelo");
+  expect(summary.closest("details")).not.toHaveAttribute("open");
+  expect(screen.getByText("Nota de un caso sintético.")).not.toBeVisible();
+  fireEvent.click(summary);
+  expect(screen.getByText("Nota de un caso sintético.")).toBeVisible();
+});
+
+test("outlet depth uses the raster maximum or labels the sampled maximum with its interval", () => {
+  const sampled = {
+    ...result,
+    metadata: { ...result.metadata, snapshotIntervalS: 1800 },
+    points: [{ id: "outlet", lon: -69, lat: -39, series: [{ time_s: 0, depth_m: 0.1 }] }],
+  };
+  const { rerender } = render(<DebrisFlood state={{ status: "result", mode: "precomputed", result: sampled, outletMaxH: 0.7 }} />);
+  expect(screen.getByText("0,7 m")).toBeVisible();
+  rerender(<DebrisFlood state={{ status: "result", mode: "precomputed", result: sampled }} />);
+  expect(screen.getByText("0,1 m")).toBeVisible();
+  expect(screen.getByText(/muestras cada 30 min/)).toBeVisible();
+});
+
+test("only an adjusted outlet displays the adjustment and its distance", () => {
+  const { rerender } = render(<DebrisFlood state={{ status: "result", mode: "precomputed", result }} />);
+  expect(screen.queryByText(/Salida corrida/)).toBeNull();
+  const adjusted = {
+    ...result,
+    outletAdjustment: { published: { lat: -37, lon: -69 }, used: { lat: -37, lon: -69.0002 }, distance_m: 17.43 },
+  };
+  rerender(<DebrisFlood state={{ status: "result", mode: "live", result: adjusted }} />);
+  expect(screen.getByText("Salida corrida 17,4 m al centro de la celda más cercana (criterio propio, sin verificar)")).toBeVisible();
+});
+
 test("live controls expose progress, cancel, retry, and failure", () => {
   const run = vi.fn();
   const cancel = vi.fn();

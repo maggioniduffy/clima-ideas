@@ -311,8 +311,14 @@ def test_cli_single_layer(tree: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert dead.exit_code == 1 and "live layers.json" in dead.output
 
 
-def test_flood_uploads_allowlisted_files_before_their_indexes(tree: Path) -> None:
+@pytest.mark.parametrize("advertise_indexes", [False, True])
+def test_flood_uploads_allowlisted_files_before_their_indexes(tree: Path, advertise_indexes: bool) -> None:
     layer = tree / "a-layer"
+    if advertise_indexes:
+        path = layer / "manifest.json"
+        manifest = json.loads(path.read_text())
+        manifest["files"] += ["flood/index.json", "flood/results.json"]
+        path.write_text(json.dumps(manifest))
     flood = layer / "flood"
     flood.mkdir()
     (layer / "private.bin").write_bytes(b"private")

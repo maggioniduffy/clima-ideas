@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
-import { buildScenario, initGpu, readSideFile, simulate, type SimulateOptions } from "@maggioniduffy/flowsim";
+import { initGpu, readSideFile, simulate, type SimulateOptions } from "@maggioniduffy/flowsim";
 import type { FloodBackend, FloodReply, FloodRequest, FloodRunInput } from "./client";
-import { createFloodScenario, exportFloodResult } from "./scenario";
+import { buildFloodScenario, createFloodScenario, exportFloodResult } from "./scenario";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 let controller: AbortController | undefined;
@@ -12,7 +12,7 @@ function post(message: FloodReply, transfer: Transferable[] = []) {
 
 async function run({ index, storms, catchment, t, cn, dem }: FloodRunInput, signal: AbortSignal) {
   const scenario = createFloodScenario(index, storms, catchment, t, cn);
-  const built = await buildScenario(scenario, async () => dem);
+  const { built, outletAdjustment } = await buildFloodScenario(scenario, async () => dem);
   signal.throwIfAborted();
 
   const options = (backend: FloodBackend): SimulateOptions => {
@@ -49,12 +49,12 @@ async function run({ index, storms, catchment, t, cn, dem }: FloodRunInput, sign
   const solved = gpuRun ?? await simulate(built, options("cpu"));
   signal.throwIfAborted();
 
-  const exported = exportFloodResult(built, solved);
+  const exported = exportFloodResult(built, solved, outletAdjustment);
   const { schemaVersion, metadata, provenance, grid, points, verificationStatus, sources, envelopes } = exported.json;
   const maxH = readSideFile(envelopes.maxH, exported.files.get(envelopes.maxH.path)!);
   post({
     type: "result",
-    result: { schemaVersion, metadata, provenance, grid, points, verificationStatus, sources, maxH: envelopes.maxH },
+    result: { schemaVersion, metadata, provenance, grid, points, verificationStatus, sources, maxH: envelopes.maxH, outletAdjustment },
     maxH,
   }, [maxH.buffer]);
 }

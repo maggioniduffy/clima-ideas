@@ -10,7 +10,7 @@ import rasterio
 from shapely.geometry import shape
 
 from clima_nqn.io import dem
-from clima_nqn.layers.manifest import load_manifest
+from clima_nqn.layers.manifest import MANIFEST_NAME, load_manifest
 from clima_nqn.publish import FLOOD_INDEX
 from clima_nqn.stages.debris.run import read_dem
 from clima_nqn.stages.debris.scs import runoff_depth_mm
@@ -116,7 +116,8 @@ def _write_json(path: Path, payload: dict) -> None:
 
 
 def write_inputs(layer_dir: Path, dem_dir: Path, ids: list[str] | None = None) -> tuple[Path, list[str]]:
-    manifest = load_manifest(layer_dir / "manifest.json")
+    manifest_path = layer_dir / MANIFEST_NAME
+    manifest = load_manifest(manifest_path)
     if manifest.id != "debris-catchments":
         raise ValueError("El manifiesto debe corresponder a la capa debris-catchments.")
     peaks = _read_json(layer_dir / "peaks.json")
@@ -202,4 +203,16 @@ def write_inputs(layer_dir: Path, dem_dir: Path, ids: list[str] | None = None) -
             "notes": notes,
         },
     )
+    payload = _read_json(manifest_path)
+    files = payload["files"]
+    if files.count(FLOOD_INDEX) != 1:
+        if FLOOD_INDEX in files:
+            start = files.index(FLOOD_INDEX) + 1
+            files[start:] = [name for name in files[start:] if name != FLOOD_INDEX]
+        else:
+            files.append(FLOOD_INDEX)
+        with TemporaryDirectory(dir=layer_dir, prefix=".flowsim-") as staging:
+            staged_manifest = Path(staging) / MANIFEST_NAME
+            _write_json(staged_manifest, payload)
+            staged_manifest.replace(manifest_path)
     return path, storm_notes
