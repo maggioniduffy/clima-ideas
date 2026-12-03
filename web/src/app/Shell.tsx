@@ -11,6 +11,7 @@ import { useEnsoExtremes } from "../layers/useEnsoExtremes";
 import { useEnsoStats } from "../layers/useEnsoStats";
 import { basemapAvailable, buildBasemapLayer } from "../layers/basemapLayer";
 import { buildReliefLayer, reliefBounds } from "../layers/reliefLayer";
+import { RELIEF_TILE_INDEX } from "../layers/reliefTiles";
 import { useRivers } from "../layers/rivers";
 import { buildRiverLineLayer, useReferenceLayers } from "../layers/referenceLayers";
 import { CONVECTION_LAYER_ID } from "../layers/convectionIdf";
@@ -143,6 +144,8 @@ export function Shell() {
   const ar = useArEvents(eventsLayer, eventsActive, { relief: s.activeRelief?.data ?? null, view: ivtView, toggles: arToggles });
   // In the drape view the relief itself carries the IVT: swap its slate colors for the frame's drape colors.
   const reliefOpacity = background === "both" ? RELIEF_OPACITY_BOTH : 1;
+  const reliefId = s.activeRelief?.layerId;
+  const tiledRelief = s.layers.find((layer) => layer.id === reliefId && layer.files.includes(RELIEF_TILE_INDEX));
   const baseLayers = useMemo(
     () =>
       s.deckLayers.map((l) => {
@@ -275,6 +278,13 @@ export function Shell() {
           markers={conv.markers}
           focus={debris.focus}
           insets={mapInsets}
+          reliefTiles={tiledRelief ? {
+            layerId: tiledRelief.id,
+            enabled: reliefVisible(background) && !ar.drapeColors,
+            rivers,
+            theme,
+            opacity: reliefOpacity,
+          } : null}
           layers={[
             ...(riverLines ? [riverLines] : []),
             ...mapLayers.filter((l) => !isFlood(l)),

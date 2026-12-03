@@ -70,6 +70,13 @@ export function hillshade(dzdx: number, dzdy: number): number {
   return Math.min(SHADE_MAX, Math.max(SHADE_MIN, dot / lz));
 }
 
+/** Centered differences on the relief grid with distances in meters at the sample's latitude. */
+export function shadeReliefSample(step: number, lat: number, west: number, east: number, south: number, north: number): number {
+  const dxm = step * 111_320 * Math.cos((lat * Math.PI) / 180);
+  const dym = step * 110_574;
+  return hillshade((east - west) / (2 * dxm), (north - south) / (2 * dym));
+}
+
 /** RGBA per point: hypsometric tint multiplied by the hillshade. */
 export function reliefColors(relief: ReliefData, theme: Theme): Uint8Array {
   const cached = relief.colorCache[theme];
@@ -155,8 +162,6 @@ export function parseRelief(buffer: ArrayBuffer, step = RELIEF_STEP): ReliefData
   const positions = new Float32Array(count * STRIDE);
   const elevation = new Float32Array(count);
   const shade = new Float32Array(count);
-  const mPerDegLat = 110_574;
-  const mPerDegLon = 111_320;
   let o = 0;
   for (let i = 0; i < n; i++) {
     const lat = src[i * STRIDE + 1]!;
@@ -168,15 +173,11 @@ export function parseRelief(buffer: ArrayBuffer, step = RELIEF_STEP): ReliefData
       const v = x < 0 || y < 0 || x >= nx || y >= ny ? NaN : grid[y * nx + x]!;
       return Number.isNaN(v) ? elev : v;
     };
-    const dxm = step * mPerDegLon * Math.cos((lat * Math.PI) / 180);
-    const dym = step * mPerDegLat;
-    const dzdx = (at(ix + 1, iy) - at(ix - 1, iy)) / (2 * dxm);
-    const dzdy = (at(ix, iy + 1) - at(ix, iy - 1)) / (2 * dym);
     positions[o * STRIDE] = src[i * STRIDE]!;
     positions[o * STRIDE + 1] = lat;
     positions[o * STRIDE + 2] = elev * RELIEF_EXAGGERATION;
     elevation[o] = elev;
-    shade[o] = hillshade(dzdx, dzdy);
+    shade[o] = shadeReliefSample(step, lat, at(ix - 1, iy), at(ix + 1, iy), at(ix, iy - 1), at(ix, iy + 1));
     o++;
   }
   return { length: count, step, positions, elevation, shade, colorCache: {} };
