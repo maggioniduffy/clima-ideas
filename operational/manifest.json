@@ -9,7 +9,7 @@
   "newest_value_date": "2026-12-12",
   "rows": 30,
   "status": "skipped",
-  "updated_at": "2026-12-03T13:29:49.247142+00:00"
+  "updated_at": "2026-12-03T13:38:22.291170+00:00"
  },
  "era5t": {
   "attempted_run_date": "2026-12-03",
@@ -21,7 +21,7 @@
   "newest_value_date": "2026-11-25",
   "rows": 21,
   "status": "skipped",
-  "updated_at": "2026-12-03T13:29:49.245523+00:00"
+  "updated_at": "2026-12-03T13:38:22.289227+00:00"
  },
  "era5t_regions": {
   "attempted_run_date": "2026-12-03",
@@ -33,7 +33,7 @@
   "newest_value_date": "2026-11-25",
   "rows": 21,
   "status": "skipped",
-  "updated_at": "2026-12-03T13:29:49.251399+00:00"
+  "updated_at": "2026-12-03T13:38:22.296770+00:00"
  },
  "flow": {
   "attempted_run_date": "2026-12-03",
@@ -45,7 +45,7 @@
   "newest_value_date": null,
   "rows": null,
   "status": "failed",
-  "updated_at": "2026-12-03T13:29:34.121558+00:00"
+  "updated_at": "2026-12-03T13:38:14.835517+00:00"
  },
  "gefs": {
   "attempted_run_date": "2026-12-03",
@@ -57,7 +57,7 @@
   "newest_value_date": "2026-12-12",
   "rows": 60,
   "status": "skipped",
-  "updated_at": "2026-12-03T13:29:49.248529+00:00"
+  "updated_at": "2026-12-03T13:38:22.292855+00:00"
  },
  "gefs_regions": {
   "attempted_run_date": "2026-12-03",
@@ -79,7 +79,7 @@
   "newest_value_date": "2026-12-12",
   "rows": 150,
   "status": "skipped",
-  "updated_at": "2026-12-03T13:29:49.249970+00:00"
+  "updated_at": "2026-12-03T13:38:22.294800+00:00"
  },
  "oni": {
   "attempted_run_date": "2026-12-03",
@@ -91,6 +91,6 @@
   "newest_value_date": "2026-09-01",
   "rows": 921,
   "status": "skipped",
-  "updated_at": "2026-12-03T13:29:49.233637+00:00"
+  "updated_at": "2026-12-03T13:38:22.277622+00:00"
  }
 }
