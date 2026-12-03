@@ -205,7 +205,7 @@ test("ENSO panel: opens in the detail card with the F1.8 table, source and cavea
   await expect(page.getByTestId("enso-years")).toContainText("El Niño 14 · Neutro 18 · La Niña 14");
   await expect(page.getByTestId("enso-source")).toContainText("Estadísticas ENSO falsas de prueba");
   await expect(page.getByTestId("enso-caveats")).toContainText("Ninguna diferencia Niño − Niña mantiene p BH < 0,05");
-  await expect(page.getByTestId("enso-caveats")).toContainText("no es robusto a la elección del polígono");
+  await expect(page.getByTestId("enso-unverified")).toContainText("no es robusto a la elección del polígono");
 
   await page.getByTestId("enso-tab-JJA").click();
   await expect(page.getByTestId("enso-row-ar_share")).toContainText("sin dato (n=14)");

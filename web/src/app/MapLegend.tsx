@@ -1,3 +1,4 @@
+import { Disclosure } from "./Disclosure";
 import { es } from "../i18n/es";
 import {
   IVT_ALPHA_HIGH,
@@ -63,12 +64,14 @@ export function MapLegend({
           </>
         )}
         <div className="map-legend-note" data-testid="map-legend-count-n">{es.map.countEvents(count.n)}</div>
-        {count.from && count.to && (
-          <div className="map-legend-note" data-testid="map-legend-count-period">
-            {es.map.countPeriod(count.from, count.to)}
-          </div>
-        )}
-        <div className="map-legend-source">{es.map.countSource}</div>
+        <Disclosure label={es.disclosure.sources}>
+          {count.from && count.to && (
+            <div className="map-legend-note" data-testid="map-legend-count-period">
+              {es.map.countPeriod(count.from, count.to)}
+            </div>
+          )}
+          <div className="map-legend-source">{es.map.countSource}</div>
+        </Disclosure>
         <div className="map-legend-source">{es.map.outlineSource}</div>
       </div>
     );

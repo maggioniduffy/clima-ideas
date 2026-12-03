@@ -1,3 +1,4 @@
+import { Disclosure } from "./Disclosure";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { es } from "../i18n/es";
 import type { Outlook, OutlookLead, OutlookRegion } from "../layers/forecast";
@@ -190,24 +191,7 @@ function Loaded({ o, source, period, license, outlookStatus }: { o: Outlook; sou
         <dd className="num" data-testid="forecast-issued">{formatDateEs(o.issue_date)}</dd>
         <dt>{es.forecast.gefsInit}</dt>
         <dd className="num" data-testid="forecast-gefs">{formatDateEs(o.gefs_init_date)}</dd>
-        <dt>{es.forecast.model}</dt>
-        <dd data-testid="forecast-model">{o.model.name} {o.model.version}</dd>
-        <dt>{es.forecast.training}</dt>
-        <dd className="num" data-testid="forecast-training">{o.model.training_period}</dd>
-        <dt>{es.forecast.baseline}</dt>
-        <dd data-testid="forecast-baseline">{o.model.baseline}</dd>
-        <dt className="kv-wide">{es.forecast.inputs}</dt>
-        <dd className="kv-wide fc-inputs" data-testid="forecast-inputs">
-          <ul>
-            {o.inputs.map((i) => (
-              <li key={i.name}>{es.forecast.inputLine(i.name, es.forecast.latency(i.latency_hours))}</li>
-            ))}
-          </ul>
-        </dd>
       </dl>
-      <p className="conv-note" data-testid="forecast-source">
-        {es.forecast.sourceLine(source, period, license ?? NO_DATA)}
-      </p>
       {o.regions.length > 1 && (
         <div className="conv-seg" role="group" aria-label={es.forecast.regionLabel}>
           {o.regions.map((x) => (
@@ -239,12 +223,45 @@ function Loaded({ o, source, period, license, outlookStatus }: { o: Outlook; sou
           ))}
         </dl>
       </section>
-      <p className="conv-note" data-testid="forecast-cap-rule">
-        {o.cap_rule}
-      </p>
-      <p className="conv-note" data-testid="forecast-history-note">
-        {o.history_note}
-      </p>
+      <Disclosure key={r?.id} label={es.disclosure.sourcesNotes}>
+        <Disclosure label={es.disclosure.sourcesModel}>
+          <dl className="kv">
+            <dt>{es.forecast.model}</dt>
+            <dd data-testid="forecast-model">{o.model.name} {o.model.version}</dd>
+            <dt>{es.forecast.training}</dt>
+            <dd className="num" data-testid="forecast-training">{o.model.training_period}</dd>
+            <dt>{es.forecast.baseline}</dt>
+            <dd data-testid="forecast-baseline">{o.model.baseline}</dd>
+          </dl>
+          <p className="conv-note" data-testid="forecast-source">
+            {es.forecast.sourceLine(source, period, license ?? NO_DATA)}
+          </p>
+        </Disclosure>
+        <Disclosure label={es.disclosure.history}>
+          <p className="conv-note" data-testid="forecast-cap-rule">
+            {o.cap_rule}
+          </p>
+          <p className="conv-note" data-testid="forecast-history-note">
+            {o.history_note}
+          </p>
+        </Disclosure>
+      </Disclosure>
+      <Disclosure key={`inputs-${r?.id}`} label={es.disclosure.inputs}>
+        <dl className="kv">
+          <dt className="kv-wide">{es.forecast.inputs}</dt>
+          <dd className="kv-wide fc-inputs" data-testid="forecast-inputs">
+            <ul>
+              {o.inputs.map((i) => (
+                <li key={i.name}>
+                  <Disclosure label={es.disclosure.input(i.name)}>
+                    <p className="conv-note">{es.forecast.inputLine(i.name, es.forecast.latency(i.latency_hours))}</p>
+                  </Disclosure>
+                </li>
+              ))}
+            </ul>
+          </dd>
+        </dl>
+      </Disclosure>
         </>
       )}
       </div>

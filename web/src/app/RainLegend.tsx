@@ -1,3 +1,4 @@
+import { Disclosure } from "./Disclosure";
 import { es } from "../i18n/es";
 import { formatUtc } from "../layers/arEvents";
 import { rainLegendTicks } from "../layers/convectionIdf";
@@ -19,7 +20,9 @@ export function RainLegend({ source }: { source: string }) {
         ))}
       </div>
       <div className="map-legend-note">{es.convection.legendLow}</div>
-      <div className="map-legend-source">{es.convection.legendSource(source)}</div>
+      <Disclosure label={es.disclosure.sources}>
+  <div className="map-legend-source">{es.convection.legendSource(source)}</div>
+</Disclosure>
       <div className="map-legend-source">{es.map.outlineSource}</div>
     </div>
   );

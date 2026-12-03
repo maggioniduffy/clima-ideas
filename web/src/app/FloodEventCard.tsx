@@ -1,4 +1,6 @@
+import { Disclosure } from "./Disclosure";
 import { useState } from "react";
+import { es } from "../i18n/es";
 import { FLOOD_LAYER_ID, useFloodEvents, type FloodEvent } from "../layers/useFloodStation";
 import {
   CHART_MARGIN,
@@ -147,11 +149,12 @@ export function FloodEventCard({ stationId, width }: { stationId: string; width:
   const ii = Math.min(issueIdx ?? event.issues.length - 1, event.issues.length - 1);
   const issue = event.issues[ii]!;
   const area = meta.area_km2 != null ? `${numFmt.format(meta.area_km2)} km²` : null;
+  const areaLine = area && `área ${area}${meta.area_note ? ` (${meta.area_note})` : ""}`;
   const modelLine = [
     `LSTM (${meta.seeds.length} semillas, prueba ${meta.test_years[0]}–${meta.test_years[1]})`,
     meta.forcing,
     meta.pretrain && `preentrenado con ${meta.pretrain}`,
-    area && `área ${area}${meta.area_note ? ` (${meta.area_note})` : ""}`,
+    !meta.area_note && areaLine,
   ].filter(Boolean);
   return (
     <section data-testid="flood-event-card" aria-label={eventText.title}>
@@ -191,12 +194,13 @@ export function FloodEventCard({ stationId, width }: { stationId: string; width:
       <figure className="flood-figure">
         <EventChart event={event} issueIndex={ii} w={width} />
         <Legend />
-        <figcaption>{[meta.source, yearsOf(meta.period)].join(" · ")}</figcaption>
-        <figcaption>{modelLine.join(" · ")}</figcaption>
       </figure>
-      <p className="flood-warn" data-testid="event-caveat">
-        {meta.caveat}
-      </p>
+      <p className="flood-warn" data-testid="event-caveat">{meta.caveat}</p>
+      {meta.area_note && areaLine && <p className="conv-note">{areaLine}</p>}
+      <Disclosure key={event.peak_date} label={es.disclosure.sourcesModel}>
+        <p className="conv-note">{[meta.source, yearsOf(meta.period)].join(" · ")}</p>
+        <p className="conv-note">{modelLine.join(" · ")}</p>
+      </Disclosure>
     </section>
   );
 }

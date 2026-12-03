@@ -26,9 +26,9 @@ test("convection: IDF chart, storm replay and station comparison", async ({ page
   // notes are collapsed by default and readable once opened
   const notes = page.getByTestId("conv-notes");
   await expect(notes).not.toHaveAttribute("open", "");
-  await expect(page.getByTestId("idf-extrapolation")).toBeHidden();
+  await expect(page.getByTestId("idf-extrapolation")).toBeVisible();
   await expect(page.getByTestId("conv-bias-caveat")).toBeHidden();
-  await notes.locator("summary").click();
+  await notes.locator(":scope > summary").click();
   await expect(page.getByTestId("idf-extrapolation")).toContainText("Extrapolación (T > 50 años");
   await expect(page.getByTestId("idf-legend")).toBeVisible();
   await expect(page.getByTestId("idf-band")).toHaveAttribute("data-t", "10");
@@ -116,7 +116,8 @@ test("convection: the right column scrolls and the IDF chart is reachable at 144
   expect(ch.y).toBeGreaterThanOrEqual(tl.y);
   expect(ch.y + ch.height).toBeLessThanOrEqual(tl.y + tl.height + 1);
   // opening the notes lengthens the column, nothing is cut horizontally
-  await page.getByTestId("conv-notes").locator("summary").click();
+  await page.getByTestId("conv-notes").locator(":scope > summary").click();
+  await page.getByTestId("conv-bias-notes").locator("summary").click();
   await expect(page.getByTestId("conv-bias-caveat")).toBeVisible();
 });
 

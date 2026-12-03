@@ -1,3 +1,4 @@
+import { Disclosure } from "./Disclosure";
 import { useState } from "react";
 import { es } from "../i18n/es";
 import type { Bss, BssVs, F67, F67Lead, F69, F69Threshold, Highflow } from "../layers/forecast";
@@ -47,8 +48,6 @@ function F67Block({ f67 }: { f67: F67 | undefined }) {
   const yrs = f67.independent_years;
   return (
     <div className="fc-view" data-testid="f67-block">
-      {f67.source && <p className="conv-note" data-testid="f67-source">{f67.source}</p>}
-      {f67.period && <p className="conv-note num" data-testid="f67-period">{t.period}{es.forecast.colon}{f67.period}</p>}
       {yrs && (
         <p className="conv-note" data-testid="highflow-years">
           {t.years(fmt0(yrs.n), fmt0(yrs.required))}
@@ -66,7 +65,6 @@ function F67Block({ f67 }: { f67: F67 | undefined }) {
       )}
       {v && (
         <>
-          <p className="conv-note" data-testid="highflow-threshold-rule">{v.threshold_rule}</p>
           {Object.entries(v.models).map(([m, leads]) => (
             <div key={m} className="hind-table-wrap" tabIndex={0} role="region" aria-label={t.modelTable(modelName(m), t.variants[vk!] ?? vk!)} data-testid={`f67-wrap-${m}`}>
               <table className="debris-table hind-table fc-table fc-hf-table" data-testid={`f67-table-${m}`}>
@@ -91,7 +89,16 @@ function F67Block({ f67 }: { f67: F67 | undefined }) {
           ))}
         </>
       )}
-      {f67.report_note && <p className="conv-note">{f67.report_note}</p>}
+      {(f67.source || f67.period || v?.threshold_rule || f67.report_note) && (
+        <Disclosure key={vk} label={f67.source || f67.period ? es.disclosure.sourcesNotes : es.disclosure.method}>
+          {f67.source && <p className="conv-note" data-testid="f67-source">{f67.source}</p>}
+          {f67.period && <p className="conv-note num" data-testid="f67-period">{t.period}{es.forecast.colon}{f67.period}</p>}
+          {v?.threshold_rule && <Disclosure label={es.disclosure.threshold}>
+            <p className="conv-note" data-testid="highflow-threshold-rule">{v.threshold_rule}</p>
+          </Disclosure>}
+          {f67.report_note && <p className="conv-note">{f67.report_note}</p>}
+        </Disclosure>
+      )}
     </div>
   );
 }
@@ -175,14 +182,6 @@ function F69Block({ f69 }: { f69: F69 | undefined }) {
   const thr = tk ? thresholds[tk] : undefined;
   return (
     <div className="fc-view" data-testid="f69-block">
-      {f69.source && <p className="conv-note" data-testid="f69-source">{f69.source}</p>}
-      {f69.period && (
-        <p className="conv-note num" data-testid="f69-period">
-          {t.period}{es.forecast.colon}{f69.period}
-          {f69.gefs_period && `${es.forecast.sep}${t.gefsPeriod}${es.forecast.colon}${f69.gefs_period}`}
-          {f69.n_events != null && `${es.forecast.sep}${t.eventsAll(fmt0(f69.n_events))}`}
-        </p>
-      )}
       {keys.length > 1 && (
         <div className="conv-seg" role="group" aria-label={t.thresholdLabel}>
           {keys.map((k) => (
@@ -194,12 +193,28 @@ function F69Block({ f69 }: { f69: F69 | undefined }) {
       )}
       {thr && (
         <>
-          <p className="conv-note">{thr.threshold_rule}</p>
           <h5 className="fc-h5">{t.era5Title}</h5>
           <Era5Table thr={thr} stations={f69.stations} />
           <h5 className="fc-h5">{t.gefsTitle}</h5>
           {Object.keys(thr.gefs_by_lead ?? {}).length > 0 ? <GefsTable by={thr.gefs_by_lead} /> : <Unavailable id="f69-gefs" />}
         </>
+      )}
+      {(f69.source || f69.period || thr?.threshold_rule) && (
+        <Disclosure key={tk} label={f69.source || f69.period ? es.disclosure.sourcesNotes : es.disclosure.method}>
+          {f69.source && <p className="conv-note" data-testid="f69-source">{f69.source}</p>}
+          {f69.period && (
+            <p className="conv-note num" data-testid="f69-period">
+              {t.period}{es.forecast.colon}{f69.period}
+              {f69.gefs_period && `${es.forecast.sep}${t.gefsPeriod}${es.forecast.colon}${f69.gefs_period}`}
+              {f69.n_events != null && `${es.forecast.sep}${t.eventsAll(fmt0(f69.n_events))}`}
+            </p>
+          )}
+          {thr?.threshold_rule && (
+            <Disclosure label={es.disclosure.threshold}>
+              <p className="conv-note">{thr.threshold_rule}</p>
+            </Disclosure>
+          )}
+        </Disclosure>
       )}
     </div>
   );

@@ -102,8 +102,6 @@
 .events-help { display: flex; flex-direction: column; gap: var(--space-1); font-size: 13px; }
 .events-help p { margin: 0; line-height: 1.4; color: var(--text-muted); }
 .events-help .events-hint { color: var(--text); }
-.events-help summary { cursor: pointer; color: var(--text-muted); }
-.events-help details p { margin-top: var(--space-2); }
 
 .empty {
   margin: 0;
@@ -415,7 +413,6 @@
 .enso-extremes h3 { margin: 0 0 var(--space-2); font-size: 16px; font-weight: 400; }
 .enso-extremes p { margin: 0 0 var(--space-2); }
 .enso-detail { margin: var(--space-2) 0; }
-.enso-detail summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; }
 
 .ar-response { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; margin-top: var(--space-2); }
 .ar-response h3 { margin: 0; font-size: 16px; font-weight: 400; }
@@ -474,12 +471,6 @@
 .rain-controls input[type="range"] { min-width: 80px; margin: 0 var(--space-2); }
 .rain-controls .replay-time { flex-basis: 100%; min-width: 0; text-align: left; }
 
-/* Long explanatory notes of the convection panel: one closed disclosure (source, period and the one-line caveat stay visible) */
-.conv-notes { font-size: 13px; }
-.conv-notes summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 500; color: var(--text); }
-.conv-notes[open] summary { margin-bottom: var(--space-1); }
-.conv-notes .conv-note + .conv-note { margin-top: var(--space-1); }
-
 /* Storm replay controls and chart share a row, with the measurements across the full width below. */
 .conv-replay {
   flex: none; min-height: 120px; display: grid; gap: var(--space-1) var(--space-4);
@@ -503,8 +494,6 @@
 .conv-replay-chart { grid-area: 1 / 2; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; }
 .conv-replay-plot { flex: 1; min-height: 0; overflow: hidden; position: relative; }
 .conv-replay-plot .flood-chart { position: absolute; inset: 0; height: 100%; padding: 0; }
-.conv-replay-head { display: flex; align-items: baseline; gap: var(--space-3); min-width: 0; }
-.conv-replay-head .conv-note { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 800px) {
   .conv-replay { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); }
   .conv-replay .conv-readout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -681,3 +670,29 @@ h4 .fc-sub { display: inline; }
 
 
 /* The forecast / model card (data-tone="inverse") follows the theme like every other card: no dark look in light. */
+
+/* Source and notes disclosures */
+.disclosure { min-width: 0; font-size: 13px; overflow-wrap: break-word; }
+.disclosure > summary {
+  display: flex; align-items: center; gap: var(--space-2); min-height: 44px;
+  cursor: pointer; list-style: none; border-radius: var(--radius-sm); color: var(--text);
+}
+.disclosure > summary::-webkit-details-marker { display: none; }
+.disclosure > summary::before {
+  content: ""; flex: none; width: 6px; height: 6px; margin-inline: 2px;
+  border-block-end: 1.5px solid currentColor; border-inline-end: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+.disclosure[open] > summary::before { transform: rotate(45deg); }
+.disclosure > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.disclosure-content { display: grid; min-width: 0; gap: var(--space-1); }
+.disclosure-content > * { min-width: 0; }
+.disclosure-content > .disclosure { margin-inline-start: var(--space-3); }
+.disclosure .fc-inputs ul { list-style: none; padding-inline-start: var(--space-3); }
+.map-legends { overflow-y: auto; justify-content: safe flex-end; }
+.map-legends:has(.disclosure[open]) { pointer-events: auto; }
+.map-legend .disclosure > summary, .map-legend .disclosure-content { pointer-events: auto; }
+.conv-notes { font-size: 13px; }
+.conv-notes summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 500; color: var(--text); }
+.conv-notes[open] summary { margin-bottom: var(--space-1); }
+.conv-notes .conv-note + .conv-note { margin-top: var(--space-1); }
