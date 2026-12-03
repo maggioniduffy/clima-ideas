@@ -1,11 +1,94 @@
 // @vitest-environment node
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import proj4 from "proj4";
 import { expect, test, vi } from "vitest";
 import type { FloodReply, FloodRequest } from "./client";
+
+test("batch lists the ranked workflow matrix before flood inputs exist and rejects unsafe arguments", () => {
+  const layer = mkdtempSync(join(tmpdir(), "flowsim-plan-"));
+  const list = (...args: string[]) => spawnSync(
+    process.execPath, ["scripts/flowsim-batch.ts", layer, "--list", ...args], { encoding: "utf8", timeout: 5000 },
+  );
+  try {
+    for (const file of ["peaks.json", "catchments.geojson"]) {
+      cpSync(join("e2e/fixtures/processed/debris-catchments", file), join(layer, file));
+    }
+    const ranked = list("--top=1", "--ids=", "--t=10", "--cn=hsg-c");
+    expect(ranked.status, ranked.stderr).toBe(0);
+    expect(JSON.parse(ranked.stdout)).toEqual({ ids: ["0"], matrix: { include: [{ id: "0" }] } });
+    const explicit = list("--ids=1,0,1", "--t=10");
+    expect(JSON.parse(explicit.stdout).matrix.include).toEqual([{ id: "1" }, { id: "0" }]);
+    for (const value of ["--ids=1,../0", "--t=10e0", "--cn=hsg-c\nextra=1"]) {
+      const invalid = list(value);
+      expect(invalid.status).toBe(1);
+      expect(invalid.stderr).toContain("Invalid workflow selection");
+      expect(invalid.stdout).toBe("");
+    }
+  } finally {
+    rmSync(layer, { recursive: true, force: true });
+  }
+});
+
+test("batch verifies and restores only complete matching runs from workflow artifacts", () => {
+  const scratch = mkdtempSync(join(tmpdir(), "flowsim-artifacts-"));
+  const layer = join(scratch, "layer");
+  const artifacts = join(scratch, "artifacts");
+  const summary = join(scratch, "summary.md");
+  const stem = "1_T10_hsg-c";
+  const run = (...args: string[]) => spawnSync(
+    process.execPath, ["scripts/flowsim-batch.ts", layer, "--ids=1", "--t=10", ...args],
+    { encoding: "utf8", timeout: 12_000, env: { ...process.env, GITHUB_STEP_SUMMARY: summary } },
+  );
+  try {
+    cpSync("e2e/fixtures/processed/debris-catchments", layer, { recursive: true });
+    const results = join(layer, "flood/results");
+    rmSync(results, { recursive: true });
+    const missing = run("--verify", "--artifacts", artifacts);
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain(stem);
+    expect(missing.stdout).not.toContain("running");
+    expect(readFileSync(summary, "utf8")).toContain(stem);
+
+    const simulated = run("--artifacts", artifacts);
+    expect(simulated.status, simulated.stderr).toBe(0);
+    const prior = join(artifacts, "flowsim-results-1-attempt-9");
+    mkdirSync(artifacts);
+    cpSync(results, prior, { recursive: true });
+    rmSync(results, { recursive: true });
+    const corrupt = join(artifacts, "flowsim-results-1-attempt-10");
+    cpSync(prior, corrupt, { recursive: true });
+    const binary = join(corrupt, stem + ".maxH.bin");
+    const bytes = readFileSync(binary);
+    bytes[0] ^= 1;
+    writeFileSync(binary, bytes);
+    const resumed = run("--artifacts", artifacts);
+    expect(resumed.status, resumed.stderr).toBe(0);
+    expect(resumed.stdout).toContain("skipped");
+    expect(readFileSync(join(results, stem + ".maxH.bin"))).toEqual(readFileSync(join(prior, stem + ".maxH.bin")));
+    rmSync(results, { recursive: true });
+
+    const verified = run("--verify", "--artifacts", artifacts);
+    expect(verified.status, verified.stderr).toBe(0);
+    expect(verified.stdout).toContain("skipped");
+    expect(readFileSync(join(layer, "flood/results.json"), "utf8")).toContain(stem);
+    expect(readFileSync(join(layer, "manifest.json"), "utf8")).toContain("flood/results.json");
+    expect(readFileSync(summary, "utf8")).toMatch(/\| 1 \| 10 \| hsg-c \| \d+\.\d+ s \|/);
+    expect(run().stdout).toContain("skipped");
+
+    rmSync(results, { recursive: true });
+    const storms = join(layer, "flood/storms.json");
+    writeFileSync(storms, readFileSync(storms, "utf8") + "\n");
+    const stale = run("--verify", "--artifacts", artifacts);
+    expect(stale.status).toBe(1);
+    expect(stale.stderr).toContain(stem);
+    expect(stale.stdout).not.toContain("running");
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}, 30_000);
 
 test("batch selects the top catchment, resumes validated runs and records failures independently", () => {
   const layer = mkdtempSync(join(tmpdir(), "flowsim-batch-"));

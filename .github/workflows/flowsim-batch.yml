@@ -1,0 +1,181 @@
+name: Simulaciones de aluviones
+
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: IDs separados por coma. Vacío selecciona las 20 cuencas mejor clasificadas.
+        type: string
+        default: ""
+      t:
+        description: Períodos de retorno separados por coma, o all.
+        type: string
+        default: all
+      cn:
+        description: Escenario CN.
+        type: string
+        default: hsg-c
+
+permissions:
+  contents: read
+
+env:
+  LAYER_DIR: ${{ github.workspace }}/flowsim-run/debris-catchments
+  ARTIFACTS_DIR: ${{ github.workspace }}/flowsim-run/artifacts
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      ids: ${{ steps.plan.outputs.ids }}
+      t: ${{ steps.plan.outputs.t }}
+      cn: ${{ steps.plan.outputs.cn }}
+      artifact: flowsim-inputs-attempt-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: web
+      - name: Planificar simulaciones
+        id: plan
+        working-directory: web
+        env:
+          FLOW_IDS: ${{ inputs.ids }}
+          FLOW_T: ${{ inputs.t }}
+          FLOW_CN: ${{ inputs.cn }}
+          LAYER_URL: https://pub-89e22e4a31da4ba2bde9dd24522147a9.r2.dev/debris-catchments
+        run: |
+          mkdir -p "$LAYER_DIR"
+          for file in catchments.geojson peaks.json manifest.json; do
+            curl --fail --silent --show-error --retry 3 --max-time 120 "$LAYER_URL/$file" -o "$LAYER_DIR/$file"
+          done
+          plan=$(node scripts/flowsim-batch.ts "$LAYER_DIR" --list --ids="$FLOW_IDS" --t="$FLOW_T" --cn="$FLOW_CN")
+          {
+            jq -r '"ids=" + (.ids | join(","))' <<< "$plan"
+            jq -r '"matrix=" + (.matrix | tojson)' <<< "$plan"
+            printf 't=%s\ncn=%s\n' "$FLOW_T" "$FLOW_CN"
+          } >> "$GITHUB_OUTPUT"
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+        working-directory: backend
+      - name: Preparar insumos compartidos
+        working-directory: backend
+        env:
+          FLOW_IDS: ${{ steps.plan.outputs.ids }}
+        run: uv run clima-nqn debris flowsim-inputs "$LAYER_DIR" --ids "$FLOW_IDS"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: flowsim-inputs-attempt-${{ github.run_attempt }}
+          path: ${{ env.LAYER_DIR }}
+          if-no-files-found: error
+          retention-days: 30
+
+  simulate:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    name: Simular cuenca ${{ matrix.id }}
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.prepare.outputs.artifact }}
+          path: ${{ env.LAYER_DIR }}
+      - name: Recuperar resultados de intentos anteriores
+        if: github.run_attempt != '1'
+        uses: actions/download-artifact@v7
+        with:
+          pattern: flowsim-results-${{ matrix.id }}-attempt-*
+          path: ${{ env.ARTIFACTS_DIR }}
+      - name: Simular en CPU
+        env:
+          FLOW_IDS: ${{ matrix.id }}
+          FLOW_T: ${{ needs.prepare.outputs.t }}
+          FLOW_CN: ${{ needs.prepare.outputs.cn }}
+        # Reserve time to upload completed simulations before the runner's job timeout.
+        run: |
+          timeout --kill-after=30s 330m node scripts/flowsim-batch.ts "$LAYER_DIR" \
+            --ids="$FLOW_IDS" --t="$FLOW_T" --cn="$FLOW_CN" --backend cpu --artifacts "$ARTIFACTS_DIR"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: flowsim-results-${{ matrix.id }}-attempt-${{ github.run_attempt }}
+          path: |
+            ${{ env.LAYER_DIR }}/flood/results/*.json
+            ${{ env.LAYER_DIR }}/flood/results/*.maxH.bin
+          if-no-files-found: ignore
+          retention-days: 30
+
+  assemble:
+    needs: [prepare, simulate]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.prepare.outputs.artifact }}
+          path: ${{ env.LAYER_DIR }}
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: flowsim-results-*-attempt-*
+          path: ${{ env.ARTIFACTS_DIR }}
+      - name: Verificar simulaciones y crear catálogo
+        env:
+          FLOW_IDS: ${{ needs.prepare.outputs.ids }}
+          FLOW_T: ${{ needs.prepare.outputs.t }}
+          FLOW_CN: ${{ needs.prepare.outputs.cn }}
+        run: |
+          node scripts/flowsim-batch.ts "$LAYER_DIR" \
+            --ids="$FLOW_IDS" --t="$FLOW_T" --cn="$FLOW_CN" --artifacts "$ARTIFACTS_DIR" --verify
+      - uses: actions/upload-artifact@v7
+        with:
+          name: debris-catchments-flowsim-attempt-${{ github.run_attempt }}
+          path: ${{ env.LAYER_DIR }}
+          if-no-files-found: error
+          retention-days: 30
