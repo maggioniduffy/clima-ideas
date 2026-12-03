@@ -4,8 +4,10 @@ import { test as base, expect, type Page } from "@playwright/test";
 const TILE = readFileSync(new URL("./tile.png", import.meta.url));
 
 /** `test` with the CARTO basemap tiles answered by a fixture PNG: e2e never reaches the tile server. */
-export const test = base.extend({
-  page: async ({ page }, provide) => {
+export const test = base.extend<{ tourSeen: boolean }>({
+  tourSeen: [true, { option: true }],
+  page: async ({ page, tourSeen }, provide) => {
+    if (tourSeen) await page.addInitScript(() => localStorage.setItem("tour-seen", "1"));
     await page.route(/^https:\/\/([a-d]\.)?basemaps\.cartocdn\.com\//, (route) =>
       route.fulfill({ status: 200, contentType: "image/png", body: TILE, headers: { "access-control-allow-origin": "*" } }),
     );

@@ -22,6 +22,7 @@ const manifest = {
 };
 
 beforeEach(() => {
+  localStorage.setItem("tour-seen", "1");
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => ({

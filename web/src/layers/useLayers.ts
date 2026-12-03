@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Layer } from "@deck.gl/core";
 import { fetchLayerBinary, fetchLayerData, fetchLayers, type LayerManifest, type PointFeature } from "../api/client";
 import { buildPointsLayer } from "./pointsLayer";
@@ -30,6 +30,8 @@ export function useLayers(rivers: readonly River[] | null = null) {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [activeIds, setActiveIds] = useState<ReadonlySet<string>>(new Set());
   const [data, setData] = useState<Record<string, PointFeature[]>>({});
+  const [failedPoints, setFailedPoints] = useState<ReadonlySet<string>>(new Set());
+  const requests = useRef(new Map<string, Promise<void>>());
   const [rawReliefs, setReliefs] = useState<Record<string, ReliefData>>({});
   const reliefs = useMemo(() => {
     if (!rivers?.length) return rawReliefs;
@@ -72,6 +74,31 @@ export function useLayers(rivers: readonly River[] | null = null) {
     };
   }, [layers]);
 
+  const loadLayer = useCallback((id: string) => {
+    const pending = requests.current.get(id);
+    if (pending) return pending;
+    const layer = layers.find((l) => l.id === id);
+    const bin = layer && binaryFile(layer);
+    let request: Promise<void>;
+    if (bin && !reliefs[id]) {
+      request = Promise.all([fetchLayerBinary(id, bin), fetchReliefStep(id, layer)])
+        .then(([bytes, step]) => setReliefs((prev) => ({ ...prev, [id]: parseRelief(bytes, step) })));
+    } else if (layer?.kind === "points" && !bin && !data[id]) {
+      setFailedPoints((prev) => prev.has(id) ? new Set([...prev].filter((key) => key !== id)) : prev);
+      request = fetchLayerData(id)
+        .then((points) => setData((prev) => ({ ...prev, [id]: points })))
+        .catch((error: unknown) => {
+          setFailedPoints((prev) => new Set([...prev, id]));
+          throw error;
+        });
+    } else {
+      return Promise.resolve();
+    }
+    const tracked = request.finally(() => requests.current.delete(id));
+    requests.current.set(id, tracked);
+    return tracked;
+  }, [layers, reliefs, data]);
+
   const toggle = useCallback(
     (id: string) => {
       const turnOn = !activeIds.has(id);
@@ -83,24 +110,24 @@ export function useLayers(rivers: readonly River[] | null = null) {
       });
       if (turnOn) {
         setSelectedId(id);
-        const layer = layers.find((l) => l.id === id);
-        const bin = layer ? binaryFile(layer) : undefined;
-        const failed = () => setActiveIds((prev) => new Set([...prev].filter((x) => x !== id)));
-        if (bin) {
-          if (!reliefs[id]) {
-            Promise.all([fetchLayerBinary(id, bin), fetchReliefStep(id, layer!)])
-              .then(([b, step]) => setReliefs((prev) => ({ ...prev, [id]: parseRelief(b, step) })))
-              .catch(failed);
-          }
-        } else if (layer?.kind === "points" && !data[id]) {
-          fetchLayerData(id)
-            .then((d) => setData((prev) => ({ ...prev, [id]: d })))
-            .catch(failed);
-        }
+        void loadLayer(id).catch(() => setActiveIds((prev) => new Set([...prev].filter((key) => key !== id))));
       }
     },
-    [activeIds, layers, data, reliefs],
+    [activeIds, loadLayer],
   );
+
+  const setSelection = useCallback((ids: ReadonlySet<string>, id: string | null, point: string | null) => {
+    const reliefIds = new Set(layers.filter(isReliefLayer).map((layer) => layer.id));
+    setActiveIds((prev) => new Set([
+      ...[...prev].filter((key) => reliefIds.has(key)),
+      ...[...ids].filter((key) => !reliefIds.has(key)),
+    ]));
+    setSelectedId(id);
+    setSelectedPointId(point);
+    for (const key of ids) {
+      if (!reliefIds.has(key)) void loadLayer(key).catch(() => undefined);
+    }
+  }, [layers, loadLayer]);
 
   const select = useCallback((id: string) => {
     setSelectedId(id);
@@ -147,6 +174,8 @@ export function useLayers(rivers: readonly River[] | null = null) {
     selectedId,
     selectedLayer,
     selectedFeatures,
+    selectedPointsStatus: selectedId && data[selectedId] ? "ready" : selectedId && failedPoints.has(selectedId) ? "error" : "loading",
+    setSelection,
     selectedPointId,
     deckLayers,
     activeRelief,

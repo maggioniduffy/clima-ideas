@@ -127,7 +127,14 @@ export function useDebrisCatchments(layer: LayerManifest | undefined, active: bo
     setCnId: setCnPick,
     selectedId,
     selected,
-    select: (id: number) => choose(id, false),
+    select: (id: number | null) => {
+      if (id === null) {
+        setSelectedId(null);
+        setFocus(null);
+      } else {
+        choose(id, false);
+      }
+    },
     focus,
     ranking,
     top: ranking.slice(0, DEBRIS_TOP_N),

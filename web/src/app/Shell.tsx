@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { es } from "../i18n/es";
 import { periodDomain, type IvtView } from "../layers/arEvents";
 import type { FloodStationFeature } from "../api/client";
 import { buildFloodStationsLayer } from "../layers/floodStations";
 import { FLOOD_LAYER_ID, useFloodStation } from "../layers/useFloodStation";
 import { useArEvents } from "../layers/useArEvents";
+import type { CellRef } from "../layers/ivtRasterLayer";
 import { useArResponses } from "../layers/useArResponses";
 import { DEFAULT_TOGGLES, TOP_N, responseRatios, revealEvent, type ArToggles, type SortKey, visibleEvents } from "../layers/arFilter";
 import { useEnsoExtremes } from "../layers/useEnsoExtremes";
@@ -52,6 +53,9 @@ import { Hero } from "./Hero";
 import { heroStats, type HeroInput } from "./heroStats";
 import { Timeline } from "./Timeline";
 import { TopBar } from "./TopBar";
+import { Tour } from "./tour/Tour";
+import { tourSteps, type TourStep, type TourStepId } from "./tour/tourSteps";
+import { useTour } from "./tour/useTour";
 import "./shell.css";
 
 const viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
@@ -62,7 +66,27 @@ const CITY_LABEL_INSET = 64;
 /** Above this height the timeline is a tall card instead of a pill (a 999 px radius would swallow its content). */
 const TALL_TIMELINE = 200;
 
+interface ViewerSelection {
+  activeIds: ReadonlySet<string>;
+  layer: string | null;
+  point: string | null;
+  event: string | null;
+  cell: CellRef | null;
+  catchment: number | null;
+  ensoOpen: boolean;
+  arToggles: ArToggles;
+}
+
 export function Shell() {
+  const app = useRef<HTMLDivElement>(null);
+  const savedViewer = useRef<ViewerSelection | null>(null);
+  const tourDestination = useRef<TourStepId | null>(null);
+  const rivers = useRivers();
+  const s = useLayers(rivers);
+  const eventsLayer = s.layers.find((l) => l.kind === "events");
+  const tour = useTour(useMemo(() => tourSteps(s.layers, eventsLayer), [s.layers, eventsLayer]));
+  const tourStep = tour.step;
+  const touring = !!tourStep;
   // panel sizes (desktop only): the stored preference, re-clamped against the window on every render
   const [pref, setPref] = useState<PanelSizes>(loadSizes);
   const [vp, setVp] = useState(viewport);
@@ -71,13 +95,19 @@ export function Shell() {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
-  const sizes = useMemo(() => clampAll(pref, vp), [pref, vp]);
+  const showTourPanels = !!tourStep?.layerId;
+  const showTourTimeline = tourStep?.id === "timeline" || tourStep?.id === "convection";
+  const sizes = useMemo(() => clampAll({
+    panels: showTourPanels && pref.panels === 0 ? PANEL_LIMITS.panels.def : pref.panels,
+    timeline: showTourTimeline && pref.timeline === 0 ? PANEL_LIMITS.timeline.def : pref.timeline,
+  }, vp), [pref, vp, showTourPanels, showTourTimeline]);
   // A size of 0 is a collapsed (hidden) panel; narrow screens ignore it because they have no handles to bring it back.
   const narrow = vp.width <= NARROW_MAX_W;
-  const [expanded, setExpanded] = useState(false);
+  const [panelExpanded, setExpanded] = useState(false);
+  const expanded = panelExpanded && !touring;
   useEffect(() => {
     if (!expanded) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setExpanded(false);
+    const onKey = (e: KeyboardEvent) => !e.defaultPrevented && e.key === "Escape" && setExpanded(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [expanded]);
@@ -106,9 +136,6 @@ export function Shell() {
     };
   };
 
-  const rivers = useRivers();
-  const s = useLayers(rivers);
-  const eventsLayer = s.layers.find((l) => l.kind === "events");
   const eventsActive = !!eventsLayer && s.activeIds.has(eventsLayer.id);
   const enso = useEnsoStats(eventsLayer, eventsActive);
   const ensoExtremes = useEnsoExtremes(eventsLayer, eventsActive);
@@ -228,12 +255,123 @@ export function Shell() {
     setPendingArId(id);
   };
   const pendingEvent = pendingArId ? ar.events.find((e) => e.event_id === pendingArId) : undefined;
-  if (pendingArId && eventsActive && !pendingEvent && (ar.status === "error" || ar.status === "ready")) setPendingArId(null);
-  if (pendingEvent && eventsActive) {
+  if (!touring && pendingArId && eventsActive && !pendingEvent && (ar.status === "error" || ar.status === "ready")) setPendingArId(null);
+  if (!touring && pendingEvent && eventsActive) {
     setPendingArId(null);
     setArToggles((t) => revealEvent(t, pendingEvent));
     ar.select(pendingEvent.event_id);
   }
+  const openTour = () => {
+    if (savedViewer.current) return;
+    savedViewer.current = {
+      activeIds: s.activeIds,
+      layer: s.selectedId,
+      point: s.selectedPointId,
+      event: ar.selectedEventId,
+      cell: ar.pickedCell,
+      catchment: debris.selectedId,
+      ensoOpen,
+      arToggles,
+    };
+    tourDestination.current = "intro";
+    if (ar.playing) ar.seek(ar.frame);
+    if (conv.playing) conv.seek(conv.frame);
+    tour.open();
+  };
+
+  const restoreViewer = (saved: ViewerSelection) => {
+    s.setSelection(saved.activeIds, saved.layer, saved.point);
+    ar.select(saved.event);
+    ar.pickCell(saved.cell);
+    debris.select(saved.catchment);
+    setEnsoOpen(saved.ensoOpen);
+    setArToggles(saved.arToggles);
+  };
+
+  const closeTour = () => {
+    const saved = savedViewer.current;
+    if (saved) restoreViewer(saved);
+    savedViewer.current = null;
+    tourDestination.current = null;
+    tour.close();
+  };
+
+  useEffect(() => {
+    if (s.status !== "loading" && tour.shouldOpenAutomatically()) openTour();
+  });
+
+  const prepareTourStep = (step: TourStep) => {
+    const saved = savedViewer.current;
+    if (!saved) return;
+    tourDestination.current = step.id;
+    if (step.layerId) {
+      s.setSelection(new Set([step.layerId]), step.layerId, null);
+      ar.select(null);
+      debris.select(null);
+      setEnsoOpen(step.id === "enso");
+      setArToggles(saved.arToggles);
+    } else if (tourStep?.layerId) {
+      restoreViewer(saved);
+    }
+  };
+
+  const goTourStep = (id: TourStepId, direction?: -1 | 1) => {
+    const step = tour.steps.find((candidate) => candidate.id === id);
+    if (!step || step === tourStep) return;
+    prepareTourStep(step);
+    tour.go(id, direction);
+  };
+
+  const tourEvent = arVisible.events[0] ?? ar.events[0];
+  const firstStation = s.selectedFeatures[0];
+  const selectingEvent = tourStep?.id === "event" || tourStep?.id === "timeline";
+  const tourLayerStatus =
+    tourStep?.id === "enso" ? enso.status :
+    tourStep?.id === "flood" ? flood.status :
+    tourStep?.id === "convection" ? conv.status :
+    tourStep?.id === "debris" ? debris.status :
+    tourStep?.id === "hindcast" ? hindcast.status :
+    tourStep?.id === "forecast" ? forecast.status : ar.status;
+
+  useLayoutEffect(() => {
+    if (!tourStep?.layerId) return;
+    // Apply data-driven changes only while the corresponding step is still committed.
+    const update = requestAnimationFrame(() => {
+      if (tourDestination.current !== tourStep.id) return;
+      const omit = (...ids: TourStepId[]) => {
+        const next = tour.omit(ids);
+        if (next) prepareTourStep(next);
+      };
+      if (tourStep.layerId === eventsLayer?.id) {
+        if (ar.status === "error" || ar.status === "idle" || (ar.status === "ready" && !ar.events.length)) {
+          omit("events", "event", "timeline", "enso");
+        } else if (selectingEvent && ar.status === "ready" && tourEvent && !ar.selectedEventId) {
+          if (!arVisible.events.length) setArToggles((toggles) => revealEvent(toggles, tourEvent));
+          ar.select(tourEvent.event_id);
+        } else if (selectingEvent && ar.framesFailed) {
+          omit("event", "timeline");
+        } else if (tourStep.id === "enso" && (enso.status === "error" || enso.status === "none")) {
+          omit("enso");
+        }
+        return;
+      }
+      if (tourStep.id === "flood") {
+        if (s.selectedPointsStatus === "error" || flood.status === "error" ||
+            (s.selectedPointsStatus === "ready" && !firstStation) || s.selectedLayer?.kind !== "points") {
+          omit("flood");
+        } else if (firstStation && !s.selectedPointId) {
+          selectPoint(firstStation.id);
+        }
+        return;
+      }
+      if (tourLayerStatus === "error" || tourLayerStatus === "idle") omit(tourStep.id);
+    });
+    return () => cancelAnimationFrame(update);
+  });
+
+  const tourReady = !tourStep?.layerId || (
+    tourLayerStatus === "ready" && (!selectingEvent || (!!ar.selectedEvent && !ar.loadingFrames))
+  );
   const arDomain = useMemo(() => periodDomain(eventsLayer?.period ?? ""), [eventsLayer?.period]);
   const timelineRows = { convection: convActive && conv.status === "ready", ar: !!arDomain && !!ar.selectedEvent };
   const hasTimelineData = timelineRows.convection || (!!arDomain && (timelineRows.ar || (eventsActive && arVisible.filtered.length > 0)));
@@ -246,6 +384,7 @@ export function Shell() {
   );
   return (
     <div
+      ref={app}
       className="shell"
       data-testid="shell"
       style={
@@ -260,7 +399,12 @@ export function Shell() {
         } as CSSProperties
       }
     >
-      <TopBar activeName={activeName}>
+      <TopBar
+        activeName={activeName}
+        onOpenTour={openTour}
+        touring={touring}
+        tourMenuOpen={tourStep?.id === "menu" ? true : tourStep?.layerId ? false : undefined}
+      >
         <LayerPanel
           layers={s.layers}
           status={s.status}
@@ -396,6 +540,18 @@ export function Shell() {
         </div>
       </div>
       </DisclosureScope>
+      {tourStep && (
+        <Tour
+          app={app}
+          step={tourStep}
+          steps={tour.steps}
+          index={tour.index}
+          ready={tourReady}
+          hasBasemap={hasBasemap}
+          onGo={goTourStep}
+          onClose={closeTour}
+        />
+      )}
     </div>
   );
 }
