@@ -77,14 +77,14 @@ const dataBase = () => import.meta.env.VITE_DATA_URL || "";
 export const staticUrl = (base: string, ...segments: string[]) =>
   [base.replace(/\/+$/, ""), ...segments.map((s) => s.split("/").map(encodeURIComponent).join("/"))].join("/");
 
-async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url);
+async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const res = signal ? await fetch(url, { signal }) : await fetch(url);
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
   return (await res.json()) as T;
 }
 
-async function getBuffer(url: string): Promise<ArrayBuffer> {
-  const res = await fetch(url);
+async function getBuffer(url: string, signal?: AbortSignal): Promise<ArrayBuffer> {
+  const res = signal ? await fetch(url, { signal }) : await fetch(url);
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
   return res.arrayBuffer();
 }
@@ -119,22 +119,24 @@ async function defaultFile(data: string, id: string): Promise<string> {
   return manifest.files[0];
 }
 
-export const fetchLayerData = async <T = PointFeature[]>(id: string, file?: string) => {
+export const fetchLayerData = async <T = PointFeature[]>(id: string, file?: string, signal?: AbortSignal) => {
   const data = dataBase();
   if (!data) {
     return getJson<T>(
       `${BASE}/layers/${encodeURIComponent(id)}/data` + (file ? `?file=${encodeURIComponent(file)}` : ""),
+      signal,
     );
   }
-  return getJson<T>(staticUrl(data, id, file ?? (await defaultFile(data, id))));
+  return getJson<T>(staticUrl(data, id, file ?? (await defaultFile(data, id))), signal);
 };
 
-export async function fetchLayerBinary(id: string, file: string): Promise<ArrayBuffer> {
+export async function fetchLayerBinary(id: string, file: string, signal?: AbortSignal): Promise<ArrayBuffer> {
   const data = dataBase();
   return getBuffer(
     data
       ? staticUrl(data, id, file)
       : `${BASE}/layers/${encodeURIComponent(id)}/data?file=${encodeURIComponent(file)}`,
+    signal,
   );
 }
 

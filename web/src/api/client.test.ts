@@ -53,6 +53,19 @@ test("fetchLayerBinary returns the ArrayBuffer of a data file", async () => {
   expect(f).toHaveBeenCalledWith("/api/layers/relief/data?file=relief.bin");
 });
 
+test.each(["", "https://h/"])("explicit JSON and binary data requests use their cancellation signal in %s mode", async (base) => {
+  vi.stubEnv("VITE_DATA_URL", base);
+  const f = mockFetch([]);
+  const signal = AbortSignal.abort();
+  f.mockImplementation(async (_url, init?: RequestInit) => {
+    init?.signal?.throwIfAborted();
+    return { ok: true, status: 200, json: async () => [], arrayBuffer: async () => new ArrayBuffer(4) };
+  });
+  await expect(fetchLayerData("a", "flood/storms.json", signal)).rejects.toMatchObject({ name: "AbortError" });
+  await expect(fetchLayerBinary("a", "flood/dem/0.tif", signal)).rejects.toMatchObject({ name: "AbortError" });
+  expect(f.mock.calls.map(([, init]) => init?.signal)).toEqual([signal, signal]);
+});
+
 test("API mode keeps the frames URL", async () => {
   const f = vi.fn().mockResolvedValue({ ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(1) });
   vi.stubGlobal("fetch", f);

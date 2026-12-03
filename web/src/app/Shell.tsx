@@ -16,6 +16,7 @@ import { buildRiverLineLayer, useReferenceLayers } from "../layers/referenceLaye
 import { CONVECTION_LAYER_ID } from "../layers/convectionIdf";
 import { useConvectionIdf } from "../layers/useConvectionIdf";
 import { DEBRIS_LAYER_ID } from "../layers/debrisCatchments";
+import { useDebrisFlood } from "../layers/useDebrisFlood";
 import { useDebrisCatchments } from "../layers/useDebrisCatchments";
 import { ANALOGS_LAYER_ID, HINDCAST_LAYER_ID } from "../layers/hindcast";
 import { FORECAST_LAYER_ID } from "../layers/forecast";
@@ -185,6 +186,8 @@ export function Shell() {
   const debrisLayer = s.layers.find((l) => l.id === DEBRIS_LAYER_ID);
   const debrisActive = !!debrisLayer && s.activeIds.has(debrisLayer.id);
   const debris = useDebrisCatchments(debrisLayer, debrisActive);
+  const floodCatchment = debris.geo?.features.find((feature) => feature.properties.id === debris.selectedId) ?? null;
+  const debrisFlood = useDebrisFlood(debrisLayer, debrisActive, floodCatchment, debris.t, debris.cnId);
   const hindcastLayer = s.layers.find((l) => l.id === HINDCAST_LAYER_ID);
   const hindcastActive = !!hindcastLayer && s.activeIds.has(hindcastLayer.id);
   const hindcast = useHindcast(hindcastLayer, s.layers.find((l) => l.id === ANALOGS_LAYER_ID), hindcastActive);
@@ -275,7 +278,9 @@ export function Shell() {
             ...mapLayers.filter((l) => !isFlood(l)),
             ...ar.deckLayers,
             ...conv.deckLayers,
-            ...debris.deckLayers,
+            ...debris.deckLayers.slice(0, 1),
+            ...(debrisFlood.layer ? [debrisFlood.layer] : []),
+            ...debris.deckLayers.slice(1),
             ...mapLayers.filter(isFlood),
             ...refLayers,
           ]}
@@ -318,7 +323,7 @@ export function Shell() {
             }
             debris={
               debrisActive && debrisLayer && s.selectedLayer?.id === debrisLayer.id
-                ? { state: debris, source: debrisLayer.source, period: debrisLayer.period }
+                ? { state: debris, source: debrisLayer.source, period: debrisLayer.period, flood: debrisFlood.state }
                 : null
             }
             hindcast={
