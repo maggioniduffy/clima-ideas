@@ -245,3 +245,81 @@ describe("reliefBounds", () => {
     expect(b).toEqual([-70.5, -40.5, -69.5, -39.5]);
   });
 });
+
+test("preserves the original base positions, elevations, shades, and colors", () => {
+  const result = parseRelief(new Float32Array([
+    -70, -38, 850, -69.992, -38, 950, -70, -37.992, 1025, -69.992, -37.992, 1170,
+  ]).buffer);
+  expect(Array.from(new Uint32Array(result.positions.buffer))).toMatchInlineSnapshot(`
+    [
+      3263954944,
+      3256352768,
+      1159684096,
+      3263953895,
+      3256352768,
+      1160912896,
+      3263954944,
+      3256350671,
+      1161834496,
+      3263953895,
+      3256350671,
+      1163616256,
+    ]
+  `);
+  expect(Array.from(new Uint32Array(result.elevation.buffer))).toMatchInlineSnapshot(`
+    [
+      1146388480,
+      1148026880,
+      1149247488,
+      1150435328,
+    ]
+  `);
+  expect(Array.from(new Uint32Array(result.shade.buffer))).toMatchInlineSnapshot(`
+    [
+      1062950696,
+      1061601488,
+      1063741303,
+      1062417134,
+    ]
+  `);
+  expect(Array.from(reliefColors(result, "light"))).toMatchInlineSnapshot(`
+    [
+      100,
+      111,
+      117,
+      255,
+      87,
+      98,
+      102,
+      255,
+      99,
+      111,
+      117,
+      255,
+      84,
+      96,
+      102,
+      255,
+    ]
+  `);
+  expect(Array.from(reliefColors(result, "dark"))).toMatchInlineSnapshot(`
+    [
+      110,
+      123,
+      130,
+      255,
+      103,
+      115,
+      122,
+      255,
+      124,
+      137,
+      145,
+      255,
+      120,
+      131,
+      138,
+      255,
+    ]
+  `);
+});

@@ -2,10 +2,12 @@ import DeckGL from "@deck.gl/react";
 import { FlyToInterpolator, MapView, WebMercatorViewport, type Layer, type MapViewState } from "@deck.gl/core";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BASEMAP_ATTRIBUTION_URL, OSM_COPYRIGHT_URL } from "../layers/basemapLayer";
+import { RELIEF_TILE_REST_MS, type ReliefTileView } from "../layers/reliefTiles";
+import { useReliefTiles, type ReliefTileOptions } from "../layers/useReliefTiles";
 import { IGN_SOURCE_URL, NATURAL_EARTH_RIVERS_URL } from "../layers/rivers";
 import { es } from "../i18n/es";
 import { FIT_TRANSITION_MS, resolveFocus, type FocusRequest } from "./MapCanvasFit";
-import { clampView, fromCanvasViewState, PROVINCE_BOX, provinceFitZoom, toCanvasViewState, type Insets } from "./mapCamera";
+import { clampView, freeSize, fromCanvasViewState, PROVINCE_BOX, provinceFitZoom, toCanvasViewState, type Insets } from "./mapCamera";
 
 // Neuquén province; pitch leaves room for the 3D relief layer (F0.5).
 const INITIAL_VIEW_STATE: MapViewState = {
@@ -34,6 +36,7 @@ export interface MapMarker {
 }
 
 const MAP_VIEW = new MapView({ repeat: false });
+const NO_INSETS: Insets = {};
 
 /**
  * The map card. deck.gl sizes its canvas to this element, so it follows layout changes (panel resizes, grid
@@ -45,7 +48,8 @@ export function MapCanvas({
   layers = [],
   markers = [],
   focus = null,
-  insets = {},
+  insets = NO_INSETS,
+  reliefTiles = null,
   children,
 }: {
   /** Raster basemap, drawn under `layers`; not listed in `data-deck-layers` (that lists data layers only). */
@@ -57,6 +61,7 @@ export function MapCanvas({
   focus?: FocusRequest | null;
   /** Occluded map edges; the camera stays centered in the remaining free area. */
   insets?: Insets;
+  reliefTiles?: ReliefTileOptions | null;
   children?: ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
@@ -100,6 +105,28 @@ export function MapCanvas({
         : { ...target, transitionDuration: FIT_TRANSITION_MS, transitionInterpolator: new FlyToInterpolator({ speed: 1.6 }) },
     );
   }, [focus]);
+  const [interacting, setInteracting] = useState(false);
+  const [rest, setRest] = useState<ReliefTileView | null>(null);
+  const tileLayerId = reliefTiles?.layerId;
+  const tileView = useMemo<ReliefTileView | null>(() => {
+    if (!tileLayerId || size.width < 1 || size.height < 1) return null;
+    const free = freeSize(size, insets);
+    const viewport = new WebMercatorViewport({ ...canvasView, ...size });
+    const top = viewport.padding?.top ?? 0;
+    return { viewport, right: free.width, top, bottom: top + free.height };
+  }, [tileLayerId, size, insets, canvasView]);
+  useEffect(() => {
+    if (!tileView || interacting) return;
+    const timeout = window.setTimeout(() => setRest(tileView), RELIEF_TILE_REST_MS);
+    return () => window.clearTimeout(timeout);
+  }, [tileView, interacting]);
+
+  const tiles = useReliefTiles(reliefTiles, tileView, !interacting && rest === tileView);
+  const baseReliefId = reliefTiles ? `relief-${reliefTiles.layerId}` : null;
+  const mapLayers = useMemo(() => tiles
+    ? layers.flatMap((layer) => layer.id === baseReliefId ? [layer.clone({ visible: false }), ...tiles] : [layer])
+    : layers, [layers, tiles, baseReliefId]);
+
   const placed = useMemo(() => {
     if (!markers.length || size.width < 1 || size.height < 1) return [];
     const vp = new WebMercatorViewport({ ...canvasView, width: size.width, height: size.height });
@@ -109,13 +136,13 @@ export function MapCanvas({
         ? [{ m, x, y }]
         : [];
     });
-  }, [markers, canvasView, view, size]);
-  const drawnLayers = basemap ? [basemap, ...layers] : layers;
+  }, [markers, canvasView, size]);
+  const drawnLayers = useMemo(() => basemap ? [basemap, ...mapLayers] : mapLayers, [basemap, mapLayers]);
   return (
-    <main ref={ref} className="shell-canvas" data-testid="map-canvas" data-deck-layers={layers.map((l) => l.id).join(",")}
+    <main ref={ref} className="shell-canvas" data-testid="map-canvas" data-deck-layers={mapLayers.map((l) => l.id).join(",")}
       data-layer-stack={drawnLayers.map((l) => l.id).join(",")}
       data-view-pitch={view.pitch}
-      data-hidden-layers={layers.filter((l) => l.props.visible === false).map((l) => l.id).join(",")}
+      data-hidden-layers={mapLayers.filter((l) => l.props.visible === false).map((l) => l.id).join(",")}
       data-view-zoom={view.zoom.toFixed(2)}
       data-view-center={`${view.longitude.toFixed(4)},${view.latitude.toFixed(4)}`}
       data-view-insets={`${insets.right ?? 0},${insets.top ?? 0},${insets.bottom ?? 0}`}
@@ -126,6 +153,9 @@ export function MapCanvas({
         onViewStateChange={({ viewState }) => {
           const current = live.current;
           setView(clampView(fromCanvasViewState(viewState as MapViewState, current.insets), current.size, current.insets));
+        }}
+        onInteractionStateChange={({ isDragging, inTransition }) => {
+          setInteracting(Boolean(tileLayerId && (isDragging || inTransition)));
         }}
         controller
         layers={drawnLayers}

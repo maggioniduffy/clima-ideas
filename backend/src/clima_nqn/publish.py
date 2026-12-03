@@ -16,7 +16,9 @@ logger = logging.getLogger(__name__)
 FRAMES_INDEX = "frames/index.json"  # same rule as api/app.py get_layer_frames
 FLOOD_INDEX = "flood/index.json"
 FLOOD_INDEXES = (FLOOD_INDEX, "flood/results.json")
+RELIEF_INDEX = "tiles/index.json"
 _FRAME_ID = re.compile(r"^[A-Za-z0-9_-]+$")
+_RELIEF_PIECE = re.compile(r"tiles/([12])/[0-9]+_[0-9]+\.bin")
 INDEX_NAME = "layers.json"
 INDEX_CACHE = "public, max-age=300"
 DATA_CACHE = "public, max-age=86400"
@@ -62,21 +64,32 @@ def is_flood_path(name: str) -> bool:
     return PurePosixPath(name).parts[:1] == ("flood",)
 
 
+def is_relief_tile_path(name: str) -> bool:
+    return PurePosixPath(name).parts[:1] == ("tiles",)
+
+
+def _contained_file(folder: Path, namespace: str, name: object) -> bool:
+    if (
+        not isinstance(name, str)
+        or not name.startswith(f"{namespace}/")
+        or "\\" in name
+        or any(part in {"", ".", ".."} for part in name.split("/"))
+    ):
+        return False
+    path = folder / name
+    try:
+        return path.resolve().is_relative_to(folder.resolve() / namespace) and path.is_file()
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+
 def flood_files(folder: Path) -> list[str]:
     """Serve and upload the two flood indexes and their allowed files, indexes last."""
-    flood_root = folder.resolve() / "flood"
     data = []
     indexes = []
 
-    def contained_file(name: str) -> bool:
-        path = folder / name
-        try:
-            return path.resolve().is_relative_to(flood_root) and path.is_file()
-        except (OSError, RuntimeError, ValueError):
-            return False
-
     for index in FLOOD_INDEXES:
-        if not contained_file(index):
+        if not _contained_file(folder, "flood", index):
             continue
         try:
             payload = json.loads((folder / index).read_text(encoding="utf-8"))
@@ -88,22 +101,49 @@ def flood_files(folder: Path) -> list[str]:
             continue
         indexes.append(index)
         for name in files:
-            if (
-                isinstance(name, str)
-                and name.startswith("flood/")
-                and "\\" not in name
-                and all(part not in {"", ".", ".."} for part in name.split("/"))
-                and name not in FLOOD_INDEXES
-                and contained_file(name)
-            ):
+            if name not in FLOOD_INDEXES and _contained_file(folder, "flood", name):
                 data.append(name)
     return list(dict.fromkeys([*data, *indexes]))
 
 
+def relief_tile_files(folder: Path, requested: str | None = None) -> list[str]:
+    """Resolve the relief index allowlist, with the index after its pieces."""
+    if not _contained_file(folder, "tiles", RELIEF_INDEX):
+        return []
+    try:
+        payload = json.loads((folder / RELIEF_INDEX).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    if not isinstance(payload, dict) or type(payload.get("version")) is not int or payload["version"] != 1:
+        return []
+    levels = payload.get("levels")
+    if not isinstance(levels, list):
+        return []
+    data = []
+    for level in levels:
+        if (
+            not isinstance(level, dict)
+            or level.get("id") not in ("1", "2")
+            or not isinstance(level.get("files"), list)
+        ):
+            return []
+        for name in level["files"]:
+            if not isinstance(name, str) or (requested is not None and name != requested):
+                continue
+            piece = _RELIEF_PIECE.fullmatch(name)
+            if piece and piece[1] == level["id"] and _contained_file(folder, "tiles", name):
+                data.append(name)
+    return list(dict.fromkeys([*data, RELIEF_INDEX]))
+
+
 def _layer_files(root: Path, m: LayerManifest) -> list[str]:
-    """Relative upload paths for a layer, including its optional frames and flood files."""
+    """Relative uploads, including files referenced by optional layer indexes."""
     folder = root / m.id
     rels = [name for name in m.files if not is_flood_path(name)]
+    if m.id == "relief":
+        rels = [name for name in rels if not is_relief_tile_path(name)]
+        if RELIEF_INDEX in m.files:
+            rels.extend(relief_tile_files(folder))
     if FRAMES_INDEX in m.files:
         rels += [
             f"frames/{p.name}"

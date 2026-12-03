@@ -121,6 +121,14 @@ cd backend && uv run clima-nqn dem fetch && uv run clima-nqn dem build
 - `dem build` decima a paso 1/66° (66 muestras por tesela, ~1,7 km) y escribe `data/processed/relief/`
   (~305 000 puntos, ~3,7 MB). El paso es 1/66 y no 0,015 para que cada tesela tenga un número entero de muestras y la
   grilla coincida con el `step` que lee el visor.
+- `dem tiles` genera dos niveles para la capa existente. El nivel 1 tiene 225 muestras por grado y piezas de 1°.
+  El nivel 2 tiene 900 muestras por grado y piezas de 0,25°. Cada archivo `tiles/<nivel>/<col>_<fila>.bin`
+  contiene 227 × 227 valores Int16 little-endian. El núcleo de 225 × 225 está rodeado por una muestra de las
+  piezas vecinas, incluidas las esquinas. Se usa `-32768` cuando faltan datos. El núcleo promedia píxeles
+  válidos de bloques completos de 16 × 16 o 4 × 4, con redondeo al entero par en los empates.
+- `tiles/index.json` declara el borde noroeste real de la grilla, los pasos, dimensiones y archivos por nivel.
+  Las filas crecen hacia el sur y las columnas hacia el este. Se omiten las piezas cuyo núcleo no tiene datos.
+  El manifiesto agrega el índice y la publicación sube primero las piezas enumeradas en él. La API usa la misma lista.
 - Desde un worktree, `data/` se resuelve dentro del worktree: pasar `--dest`/`--raw`/`--out` con la ruta del `data/`
   del checkout principal para reusar las teselas.
 - Tras regenerar la capa, recargar el visor sin caché: el navegador puede seguir mostrando el `relief.bin` anterior.
@@ -222,9 +230,9 @@ y la web estática los lee cuando el build tiene `VITE_DATA_URL` (sin esa variab
 | `GET /layers/{id}/frames/{t}` | `{id}/frames/{t}.bin` |
 
 Se suben los manifiestos válidos, sus archivos declarados, los frames de capas que listan
-`frames/index.json` y los archivos declarados en los índices opcionales de `flood/`.
-Los datos de inundación se suben antes de sus índices, luego va el manifiesto de la capa
-y al final `layers.json`. Pasos del usuario, una vez:
+`frames/index.json` y los archivos enumerados en los índices de inundación y relieve.
+Los datos de inundación y las piezas de relieve se suben antes de sus índices. Luego va el
+manifiesto de la capa y al final `layers.json`. Pasos del usuario, una vez:
 
 1. Crear el bucket en R2 y darle acceso público (subdominio `r2.dev` o dominio propio).
 2. CORS del bucket: `GET` y `HEAD` desde el dominio de Vercel (y `http://localhost:5173` para probar).
