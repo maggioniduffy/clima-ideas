@@ -77,7 +77,7 @@ function EventChart({ event, issueIndex, w }: { event: FloodEvent; issueIndex: n
           {ddmm(isoAddDays(start, d))}
         </text>
       ))}
-      <text x={4} y={12} className="flood-axis">
+      <text x={12} y={18} className="flood-axis">
         {eventText.axisQ}
       </text>
       <line x1={x(peakDay)} x2={x(peakDay)} y1={M.t} y2={H - M.b} stroke="var(--accent)" strokeWidth={2} data-testid="event-peak-mark" />

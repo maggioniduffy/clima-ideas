@@ -226,6 +226,8 @@ class FakeS3Live(FakeS3):
 
     def get_object(self, **kwargs: object) -> dict:
         self.calls.append({"get": kwargs["Key"]})
+        if isinstance(self.index, Exception):
+            raise self.index
         if self.index is None:
             raise KeyError("NoSuchKey")
         import io
@@ -278,6 +280,57 @@ def test_single_layer_refuses_when_live_index_unreadable(tree: Path, live: objec
     with pytest.raises(PublishError):
         publish_one_layer(tree, "no-frames", s3, "bkt")
     assert not [c for c in s3.calls if "Key" in c]  # nothing uploaded
+
+
+class ReadError(Exception):
+    def __init__(self, response: object) -> None:
+        self.response = response
+
+
+@pytest.mark.parametrize(
+    ("response", "details"),
+    [
+        (
+            {
+                "Error": {
+                    "Code": "AccessDenied",
+                    "Message": " Access\n\tdenied  " + "x" * 250,
+                    "AWSAccessKeyId": "sensitive-test-value",
+                },
+                "ResponseMetadata": {"HTTPStatusCode": 403},
+            },
+            " (AccessDenied, HTTP 403): Access denied " + "x" * 186,
+        ),
+        ({"Error": {"Code": "AccessDenied"}}, " (AccessDenied)"),
+        ({"Error": None, "ResponseMetadata": {"HTTPStatusCode": 403}}, " (HTTP 403)"),
+        ({"Error": {"Message": " Access\r\ndenied "}, "ResponseMetadata": []}, ": Access denied"),
+        ({"Error": {"Code": [], "Message": {}}, "ResponseMetadata": {"HTTPStatusCode": None}}, ""),
+        (None, ""),
+        (["invalid response"], ""),
+    ],
+)
+def test_single_layer_reports_live_read_response(
+    tree: Path, response: object, details: str
+) -> None:
+    from clima_nqn.publish import PublishError, publish_one_layer
+
+    s3 = FakeS3Live(ReadError(response))
+    with pytest.raises(PublishError) as exc:
+        publish_one_layer(tree, "no-frames", s3, "bkt")
+
+    assert s3.calls == [{"get": "layers.json"}]
+    assert str(exc.value) == "cannot read the live layers.json: ReadError" + details
+
+
+def test_single_layer_keeps_read_error_without_response(tree: Path) -> None:
+    from clima_nqn.publish import PublishError, publish_one_layer
+
+    s3 = FakeS3Live(RuntimeError("internal details"))
+    with pytest.raises(PublishError) as exc:
+        publish_one_layer(tree, "no-frames", s3, "bkt")
+
+    assert s3.calls == [{"get": "layers.json"}]
+    assert str(exc.value) == "cannot read the live layers.json: RuntimeError"
 
 
 def test_single_layer_refuses_unknown_or_incomplete_layer(tree: Path) -> None:

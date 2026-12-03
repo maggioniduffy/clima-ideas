@@ -456,6 +456,7 @@ export const es = {
     attributionRivers: "Ríos: ",
     attributionIgn: "IGN",
     attributionIgnFull: "FUENTE: Instituto Geográfico Nacional de la República Argentina",
+    attributionRiverSourceSep: " / ",
     attributionNaturalEarth: "Natural Earth",
   },
   enso: {

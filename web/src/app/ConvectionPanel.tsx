@@ -27,7 +27,8 @@ const fmtMm = (v: number) => num1.format(v);
 const M = { ...CHART_MARGIN, r: 56 };
 const DEFAULT_T = 10;
 
-const chartHeight = (w: number) => Math.round(Math.min(220, Math.max(132, w * 0.34)));
+// Tall plot: seven log-spaced return-period curves need vertical room to separate (the panel has it).
+const chartHeight = (w: number) => Math.round(Math.min(440, Math.max(200, w * 0.85)));
 
 function IdfChart({ idf, w, metric, t, showScenarios }: { idf: IdfData; w: number; metric: IdfMetric; t: number; showScenarios: boolean }) {
   const H = chartHeight(w);
@@ -81,10 +82,10 @@ function IdfChart({ idf, w, metric, t, showScenarios }: { idf: IdfData; w: numbe
           {durationLabel(d)}
         </text>
       ))}
-      <text x={(M.l + w - M.r) / 2} y={H - 3} textAnchor="middle" className="flood-axis">
+      <text x={(M.l + w - M.r) / 2} y={H - 8} textAnchor="middle" className="flood-axis">
         {es.convection.axisDuration}
       </text>
-      <text x={4} y={12} className="flood-axis">
+      <text x={12} y={18} className="flood-axis">
         {metric === "intensity" ? es.convection.axisIntensity : es.convection.axisDepth}
       </text>
       {bandRows.length > 1 && (

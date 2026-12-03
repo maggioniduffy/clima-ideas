@@ -159,7 +159,7 @@ export function MapCanvas({
           {basemap && " · "}
           {es.map.attributionRivers}
           <a href={IGN_SOURCE_URL} title={es.map.attributionIgnFull} aria-label={es.map.attributionIgnFull} target="_blank" rel="noreferrer">{es.map.attributionIgn}</a>
-          {" / "}
+          {es.map.attributionRiverSourceSep}
           <a href={NATURAL_EARTH_RIVERS_URL} target="_blank" rel="noreferrer">{es.map.attributionNaturalEarth}</a>
         </span>}
       </p>}

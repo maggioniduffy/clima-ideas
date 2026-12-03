@@ -7,6 +7,7 @@ import {
   drapeColors,
   hillshade,
   parseRelief,
+  reliefBounds,
   RELIEF_EXAGGERATION,
   RELIEF_STEP,
   RELIEF_STOPS_M,
@@ -224,4 +225,23 @@ test.each(["light", "dark"] as const)("river dots retain their geometry and give
   const active = drapeColors(withRiver, sampler, frames, 1, theme);
   expect(active).toEqual(drapeColors(relief, sampler, frames, 1, theme));
   expect(buildReliefLayer("relief", withRiver, theme).props.pointSize).toBe(buildReliefLayer("relief", relief, theme).props.pointSize);
+});
+
+describe("reliefBounds", () => {
+  const rel = (pts: number[][], step: number) =>
+    ({ length: pts.length, step, positions: new Float32Array(pts.flat()) }) as unknown as Parameters<typeof reliefBounds>[0];
+
+  test("min/max lon/lat padded by half a grid step", () => {
+    const b = reliefBounds(rel([[-70, -40, 0], [-68, -38, 5], [-69, -39, 1]], 0.5))!;
+    expect(b).toEqual([-70.25, -40.25, -67.75, -37.75]);
+  });
+
+  test("empty relief has no bounds", () => {
+    expect(reliefBounds(rel([], 0.5))).toBeNull();
+  });
+
+  test("non-finite points are skipped", () => {
+    const b = reliefBounds(rel([[NaN, -40, 0], [-70, -40, 0], [-68, Infinity, 0]], 1))!;
+    expect(b).toEqual([-70.5, -40.5, -69.5, -39.5]);
+  });
 });

@@ -85,10 +85,10 @@ function ReturnPeriodChart({ d, w }: { d: FloodStationDetail; w: number }) {
           {t}
         </text>
       ))}
-      <text x={(M.l + W - M.r) / 2} y={H - 3} textAnchor="middle" className="flood-axis">
+      <text x={(M.l + W - M.r) / 2} y={H - 8} textAnchor="middle" className="flood-axis">
         {es.flood.axisT}
       </text>
-      <text x={4} y={12} className="flood-axis">
+      <text x={12} y={18} className="flood-axis">
         {es.flood.axisQ}
       </text>
       {inBand.length > 1 && (

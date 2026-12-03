@@ -1,5 +1,6 @@
 import type { LayerManifest } from "../api/client";
 import { es } from "../i18n/es";
+import { ANALOGS_LAYER_ID } from "../layers/hindcast";
 import { isReliefLayer } from "../layers/useLayers";
 
 interface Props {
@@ -12,13 +13,13 @@ interface Props {
 }
 
 /**
- * Layer list of the menu: one row per layer, a label around a visible checkbox; several layers can be on. Relief layers
- * are not listed (the map background control owns them).
+ * Layer list of the menu: one row per selectable layer, a label around a visible checkbox; several layers can be on.
+ * The map background control owns relief layers, and the hindcast verification panel shows analogs.
  * Choosing a layer that is on but not selected selects it (its short name shows in the menu pill and its panel opens);
  * choosing the selected one, or one that is off, toggles it (turning a layer on also selects it).
  */
 export function LayerPanel({ layers, status, activeIds, selectedId, onToggle, onSelect }: Props) {
-  const listed = layers.filter((l) => !isReliefLayer(l));
+  const listed = layers.filter((l) => !isReliefLayer(l) && l.id !== ANALOGS_LAYER_ID);
   return (
     <nav className="layer-list-nav" id="layer-panel" data-testid="layer-panel" aria-label={es.drawers.layers}>
       {status === "loading" && <p className="empty">{es.layers.loading}</p>}

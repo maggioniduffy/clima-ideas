@@ -55,7 +55,7 @@ function StationChart({ r, event, responses, width }: { r: ArStationResponse; ev
             </text>
           </g>
         ))}
-        <text x={4} y={12} className="flood-axis">
+        <text x={12} y={18} className="flood-axis">
           {es.events.responses.axisQ}
         </text>
         <rect
