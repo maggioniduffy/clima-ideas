@@ -102,10 +102,10 @@ test.each(geometries)("scenario v1 preserves geometry, leading zeros and input p
   expect(raw.output.points[0]).toMatchObject(raw.terrain.outlet!);
 });
 
+// GDAL Float32, 8×8 cells at 100 m elevation, EPSG:4326 and bounds [-68.104,-39.004,-68.096,-38.996].
+const base64 = "SUkqAAgAAAAQAAABAwABAAAACAAAAAEBAwABAAAACAAAAAIBAwABAAAAIAAAAAMBAwABAAAAAQAAAAYBAwABAAAAAQAAABEBBAABAAAAbgEAABUBAwABAAAAAQAAABYBAwABAAAACAAAABcBBAABAAAAAAEAABwBAwABAAAAAQAAAFMBAwABAAAAAwAAAA6DDAADAAAAzgAAAIKEDAAGAAAA5gAAAK+HAwAgAAAAFgEAALCHDAACAAAAVgEAALGHAgAIAAAAZgEAAAAAAAAAoPHSTWJQPwCg8dJNYlA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAtsp3vpwZRwHNoke18f0PAAAAAAAAAAAABAAEAAAAHAAAEAAABAAIAAQQAAAEAAQAACAAAAQDmEAEIsYcHAAAABggAAAEAjiMJCLCHAQABAAsIsIcBAAAAiG10lh2kckAAAABAplRYQVdHUyA4NHwAAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQg==";
+const fixture = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer;
 test("builds and runs a CPU solution over a synthetic EPSG:4326 GeoTIFF", async () => {
-  // GDAL Float32, 8×8 cells at 100 m elevation, EPSG:4326 and bounds [-68.104,-39.004,-68.096,-38.996].
-  const base64 = "SUkqAAgAAAAQAAABAwABAAAACAAAAAEBAwABAAAACAAAAAIBAwABAAAAIAAAAAMBAwABAAAAAQAAAAYBAwABAAAAAQAAABEBBAABAAAAbgEAABUBAwABAAAAAQAAABYBAwABAAAACAAAABcBBAABAAAAAAEAABwBAwABAAAAAQAAAFMBAwABAAAAAwAAAA6DDAADAAAAzgAAAIKEDAAGAAAA5gAAAK+HAwAgAAAAFgEAALCHDAACAAAAVgEAALGHAgAIAAAAZgEAAAAAAAAAoPHSTWJQPwCg8dJNYlA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAtsp3vpwZRwHNoke18f0PAAAAAAAAAAAABAAEAAAAHAAAEAAABAAIAAQQAAAEAAQAACAAAAQDmEAEIsYcHAAAABggAAAEAjiMJCLCHAQABAAsIsIcBAAAAiG10lh2kckAAAABAplRYQVdHUyA4NHwAAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQgAAyEIAAMhCAADIQg==";
-  const fixture = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer;
   const built = await buildScenario(scenario(geometries[0]), async () => fixture);
   const run = await simulate(built, { backend: "cpu", snapshotIntervalS: 1 });
   const { json, files } = await exportFloodResult(built, run);
@@ -119,4 +119,41 @@ test("builds and runs a CPU solution over a synthetic EPSG:4326 GeoTIFF", async 
   });
   expect(json.points[0].series).not.toHaveLength(0);
   expect(files.get(json.envelopes.maxH.path)?.byteLength).toBe(4 * built.grid.nx * built.grid.ny);
+});
+
+test("a sloped channel drains more stored water after rain stops", async () => {
+  const projection = proj4("WGS84", "+proj=utm +zone=19 +south +datum=WGS84 +units=m");
+  const [siteEast, siteNorth] = projection.forward([-68.1, -39]);
+  const east = Math.floor(siteEast / 30) * 30;
+  const north = Math.floor(siteNorth / 30) * 30;
+  const channelRing = [[2, 2], [148, 2], [148, 28], [2, 28], [2, 2]].map(([x, y]) =>
+    projection.inverse([east + x, north + y]));
+  const [lon, lat] = projection.inverse([east + 15, north + 15]);
+  const raw = createFloodScenario(index, storms, {
+    geometry: { type: "Polygon", coordinates: [channelRing] },
+    properties: { id: "007", outlet_lon: lon, outlet_lat: lat },
+  }, 10, "0085");
+  const channel = {
+    ...raw,
+    storm: { ...raw.storm, durationS: 600, series: [{ t_s: 0, intensity_mm_h: 3600 }] },
+    output: { ...raw.output, times_s: [0, 3600] },
+  };
+  const load = async () => fixture;
+  const flat = await buildScenario(channel, load);
+  const { built } = await buildFloodScenario(channel, load);
+  expect(built.terrain.activeCount).toBe(5);
+  expect(built.outlet.edge).toBe("left");
+  const options = { backend: "cpu", snapshotIntervalS: 600 } as const;
+  const flatRun = await simulate(flat, options);
+  const slopedRun = await simulate(built, options);
+  const storage = (frame: typeof slopedRun.frames[number]) =>
+    frame.h.reduce((sum, depth) => sum + depth, 0) * built.grid.dx * built.grid.dy;
+  expect(storage(slopedRun.frames.at(-1)!)).toBeLessThan(storage(flatRun.frames.at(-1)!));
+  expect(storage(slopedRun.frames.at(-1)!)).toBeLessThan(storage(slopedRun.frames[1]) / 2);
+  expect(built.outlet.path).toEqual(flat.outlet.path);
+  expect(built.outlet.path.length).toBeGreaterThan(0);
+  for (const [offset, cell] of built.outlet.path.entries()) {
+    expect(flat.state.z[cell]).toBeCloseTo(100, 8);
+    expect(built.state.z[cell]).toBeCloseTo(100 - 0.3 * (offset + 1), 8);
+  }
 });

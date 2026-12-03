@@ -6,7 +6,7 @@ import { basename, dirname, resolve } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { parseArgs, promisify } from "node:util";
 import type { FloodResult, FloodResultsIndex } from "../src/flowsim/result.ts";
-import { buildFloodScenario, createFloodScenario, exportFloodResult, type FloodIndex, type FloodStorms } from "../src/flowsim/scenario.ts";
+import { buildFloodScenario, createFloodScenario, exportFloodResult, OUTLET_DRAIN_SLOPE, type FloodIndex, type FloodStorms } from "../src/flowsim/scenario.ts";
 import type { CatchmentCollection, DebrisPeaks } from "../src/layers/debrisCatchments.ts";
 
 const INPUT_INDEX = "flood/index.json";
@@ -192,7 +192,7 @@ async function main() {
     if (!feature || !input.ids.includes(job.id)) throw new Error(`No flood inputs for catchment ${job.id}`);
     const scenario = createFloodScenario(input, storms, feature, job.t, job.cn);
     const dem = await read(scenario.terrain.dem.uri);
-    const inputsSha256 = sha256(JSON.stringify([inputHash, stormHash, sha256(dem), scenario]));
+    const inputsSha256 = sha256(JSON.stringify([inputHash, stormHash, sha256(dem), scenario, { outletDrainSlope: OUTLET_DRAIN_SLOPE }]));
     return { scenario, dem, inputsSha256 };
   }
 
@@ -284,14 +284,15 @@ async function main() {
       } else {
         console.log(`${progress} running`);
         const demBytes = new Uint8Array(dem).buffer;
-        const { built, outletAdjustment } = await buildFloodScenario(scenario, async () => demBytes);
+        const { built, ...outlet } = await buildFloodScenario(scenario, async () => demBytes);
         const run = await simulate(built, { backend: "cpu", snapshotIntervalS: storms.step_s });
-        const exported = exportFloodResult(built, run, outletAdjustment);
-        const { schemaVersion, metadata, provenance, grid, points, verificationStatus, sources, envelopes } = exported.json;
+        const exported = exportFloodResult(built, run, outlet);
+        const { schemaVersion, metadata, provenance, grid, points, verificationStatus, sources, envelopes,
+          outletAdjustment, outletDrainSlope } = exported.json;
         const maxH = { ...envelopes.maxH, path: job.maxh };
         const bytes = new Uint8Array(exported.files.get(envelopes.maxH.path)!);
         const result: BatchResult = {
-          schemaVersion, provenance, grid, points, verificationStatus, sources, maxH, outletAdjustment,
+          schemaVersion, provenance, grid, points, verificationStatus, sources, maxH, outletAdjustment, outletDrainSlope,
           metadata: { ...metadata, inputsSha256, maxHSha256: sha256(bytes) },
         };
         if (values.artifacts != null) result.metadata.runtimeSeconds = Number(elapsed());

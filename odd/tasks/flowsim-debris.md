@@ -117,3 +117,7 @@ Machine limits: each worker ≤ 3 GB and 300 % CPU for heavy commands (`systemd-
 - [ ] T3e (S5) sloped drain — Codex worker, after T3d and the workflow worker release `es.ts`, `DebrisFlood.tsx` and the batch tests. Must: lower only drain cells (never active cells), record slope in the result and panel as "sin verificar", change `inputsSha256` so flat-drain results are not reused, rebuild the e2e fixture, rerun 184, 185 and 207.
 - 2026-12-03, Actions workflow reviewed (parent renamed the hidden `.flowsim` dir: upload-artifact skips hidden files by default). Hosted run unverified.
 - 2026-12-03, T3d done: reviewed, 51 focused tests rerun by the parent; worker vitest 462, Playwright 53 (2 optional skipped), 68 axis titles at least 5 px from the edge. T3e launched.
+- 2026-12-03, T3e worker (ctx_74e7102e275b) stopped: Codex workspace out of credits; Orca retries it at 15:20 local. Partial edits left in place. No provider change without the user.
+- 2026-12-03, user: "try now, I switched codex account". Orca held the old worker until 15:20, so it was stopped (its running 184 sloped simulation stopped too) and T3e retried as ctx_0f250841d2b1; edits kept.
+- [x] T3e (S5) sloped drain. Parent review and 71 focused tests passed; worker vitest 497, Playwright debris 2. Outlet max flat -> sloped: 184 3.49 -> 0.60, 185 3.74 -> 0.71, 207 3.21 -> 0.64 m (the earlier 3.63 m for 207 was the grid maximum, not the outlet). Changes over 1 cm stay within 309 m.
+- T3v launched: one Terra read-only verification of S1-S11 on the branch.

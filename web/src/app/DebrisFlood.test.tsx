@@ -97,3 +97,14 @@ test("live controls expose progress, cancel, retry, and failure", () => {
   rerender(<DebrisFlood state={{ status: "failed", run }} />);
   expect(screen.getByText("No se pudo cargar o ejecutar la simulación.")).toBeVisible();
 });
+
+test("the drain slope assumption is visible on new results and absent on legacy results", () => {
+  const note = "El modelo agrega una pendiente del 1 % al canal de salida fuera de la cuenca (supuesto, sin verificar).";
+  const { rerender } = render(<DebrisFlood state={{ status: "result", mode: "precomputed", result }} />);
+  expect(screen.queryByText(note)).toBeNull();
+  const withSlope = { ...result, outletDrainSlope: 0.01 };
+  for (const mode of ["precomputed", "live"] as const) {
+    rerender(<DebrisFlood state={{ status: "result", mode, result: withSlope }} />);
+    expect(screen.getByText(note)).toBeVisible();
+  }
+});

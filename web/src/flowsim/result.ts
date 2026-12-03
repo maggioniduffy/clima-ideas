@@ -9,7 +9,7 @@ export interface FloodOutletAdjustment {
 }
 
 export type FloodResult = Pick<ExportedResult, "schemaVersion" | "metadata" | "provenance" | "grid" | "points" | "sources">
-  & { verificationStatus: string; maxH: SideFileRef<"m">; outletAdjustment?: FloodOutletAdjustment };
+  & { verificationStatus: string; maxH: SideFileRef<"m">; outletAdjustment?: FloodOutletAdjustment; outletDrainSlope?: number };
 
 export interface FloodData {
   result: FloodResult;

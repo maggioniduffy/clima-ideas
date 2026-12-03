@@ -40,6 +40,7 @@ function FloodDetails({ result, mode, outletMaxH }: {
         <dd className="num">{depth == null ? copy.noData : copy.metres(depth)}</dd>
       </dl>
       {result.outletAdjustment && <p className="conv-note">{copy.outletAdjustment(result.outletAdjustment.distance_m)}</p>}
+      {result.outletDrainSlope != null && <p className="conv-note">{copy.outletDrainSlope(result.outletDrainSlope)}</p>}
       <p className="conv-note">{copy.downstream}</p>
       {showSource && <p className="conv-note">{sourceText}</p>}
       {unverified.map((entry, i) => (

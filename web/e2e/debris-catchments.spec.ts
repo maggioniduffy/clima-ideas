@@ -114,6 +114,8 @@ test("debris: precomputed and live flood extents for a synthetic catchment", asy
   await expect(flood.getByTestId("debris-flood-mode")).toHaveText("Precalculada · CPU");
   await expect(flood.getByText("sin verificar para sitios reales", { exact: true })).toBeVisible();
   await expect(flood.locator(":scope > p").getByText("Modelo verificado con casos de referencia; sin verificar para sitios reales", { exact: true })).toBeVisible();
+  const drainSlope = flood.getByText("El modelo agrega una pendiente del 1 % al canal de salida fuera de la cuenca (supuesto, sin verificar).");
+  await expect(drainSlope).toBeVisible();
   const sources = flood.getByTestId("debris-flood-provenance");
   await expect(sources).not.toHaveAttribute("open");
   await sources.getByText("Fuentes y períodos", { exact: true }).click();
@@ -129,6 +131,7 @@ test("debris: precomputed and live flood extents for a synthetic catchment", asy
   await expect(canvas).not.toHaveAttribute("data-deck-layers", /debris-flood/);
   await flood.getByRole("button", { name: "Simular" }).click();
   await expect(flood.getByTestId("debris-flood-mode")).toContainText("En vivo", { timeout: 20_000 });
+  await expect(drainSlope).toBeVisible();
   await expect(canvas).toHaveAttribute("data-deck-layers", /debris-flood/);
 
   await page.getByTestId("debris-t-100").click();

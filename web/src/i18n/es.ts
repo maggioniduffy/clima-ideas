@@ -395,6 +395,8 @@ export const es = {
       outletDepth: "Profundidad máxima en la salida",
       outletAdjustment: (distance: number) =>
         `Salida corrida ${distance.toLocaleString("es-AR", { maximumFractionDigits: 1 })} m al centro de la celda más cercana (criterio propio, sin verificar)`,
+      outletDrainSlope: (slope: number) =>
+        `El modelo agrega una pendiente del ${(100 * slope).toLocaleString("es-AR")} % al canal de salida fuera de la cuenca (supuesto, sin verificar).`,
       sampledOutletDepth: (seconds: number) => {
         const interval = seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} s`;
         return `Profundidad máxima en la salida (muestras cada ${interval})`;

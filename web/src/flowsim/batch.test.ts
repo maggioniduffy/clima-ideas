@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -6,6 +7,7 @@ import { join } from "node:path";
 import proj4 from "proj4";
 import { expect, test, vi } from "vitest";
 import type { FloodReply, FloodRequest } from "./client";
+import { createFloodScenario } from "./scenario";
 
 test("batch lists the ranked workflow matrix before flood inputs exist and rejects unsafe arguments", () => {
   const layer = mkdtempSync(join(tmpdir(), "flowsim-plan-"));
@@ -184,9 +186,66 @@ test("batch and browser worker use the same adjusted outlet and result", async (
     expect(batchResult.outletAdjustment?.distance_m).toBeCloseTo(20);
     expect(reply.result.outletAdjustment).toEqual(batchResult.outletAdjustment);
     expect(reply.result.points).toEqual(batchResult.points);
+    expect(batchResult.outletDrainSlope).toBe(0.01);
+    expect(reply.result.outletDrainSlope).toBe(batchResult.outletDrainSlope);
+    expect(Buffer.from(reply.maxH.buffer)).toEqual(readFileSync(join(layer, "flood/results/1_T10_hsg-c.maxH.bin")));
     expect(reply.result.grid).toEqual(batchResult.grid);
   } finally {
     vi.unstubAllGlobals();
     rmSync(layer, { recursive: true, force: true });
   }
 });
+
+test("flat-drain results are neither verified nor reused from disk or artifacts", () => {
+  const scratch = mkdtempSync(join(tmpdir(), "flowsim-flat-drain-"));
+  const layer = join(scratch, "layer");
+  const artifacts = join(scratch, "artifacts");
+  const stem = "1_T10_hsg-c";
+  const results = join(layer, "flood/results");
+  const resultFile = join(results, stem + ".json");
+  const read = (path: string) => readFileSync(join(layer, path));
+  const parse = (path: string) => JSON.parse(read(path).toString());
+  const hash = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex");
+  const run = (...args: string[]) => spawnSync(
+    process.execPath, ["scripts/flowsim-batch.ts", layer, "--ids=1", "--t=10", "--cn=hsg-c", ...args],
+    { encoding: "utf8", timeout: 12_000 },
+  );
+  try {
+    cpSync("e2e/fixtures/processed/debris-catchments", layer, { recursive: true });
+    const input = parse("flood/index.json");
+    const feature = parse("catchments.geojson").features.find((f: { properties: { id: number } }) => f.properties.id === 1);
+    const scenario = createFloodScenario(input, parse(input.storms), feature, 10, "hsg-c");
+    const flatHash = hash(JSON.stringify([
+      hash(read("flood/index.json")), hash(read(input.storms)), hash(read(scenario.terrain.dem.uri)), scenario,
+    ]));
+    const candidate = parse("flood/results/" + stem + ".json");
+    // Keep all non-input fingerprints valid so only the old input identity can reject this pair.
+    delete candidate.outletDrainSlope;
+    candidate.metadata.inputsSha256 = flatHash;
+    writeFileSync(resultFile, JSON.stringify(candidate));
+    cpSync(results, join(artifacts, "flowsim-results-1-attempt-1"), { recursive: true });
+
+    const localVerify = run("--verify");
+    expect(localVerify.status, localVerify.stdout).toBe(1);
+    expect(localVerify.stderr).toContain("Missing or invalid result");
+    expect(localVerify.stdout).not.toMatch(/running|skipped/);
+    const recomputed = run();
+    expect(recomputed.status, recomputed.stderr).toBe(0);
+    expect(recomputed.stdout).toMatch(/running[\s\S]+completed/);
+    const updated = JSON.parse(readFileSync(resultFile, "utf8"));
+    expect(updated.metadata.inputsSha256).not.toBe(flatHash);
+    expect(updated.outletDrainSlope).toBe(0.01);
+
+    rmSync(results, { recursive: true });
+    const artifactVerify = run("--verify", "--artifacts", artifacts);
+    expect(artifactVerify.status, artifactVerify.stdout).toBe(1);
+    expect(artifactVerify.stderr).toContain("Missing or invalid result");
+    expect(artifactVerify.stdout).not.toMatch(/running|skipped/);
+    const artifactBatch = run("--artifacts", artifacts);
+    expect(artifactBatch.status, artifactBatch.stderr).toBe(0);
+    expect(artifactBatch.stdout).toMatch(/running[\s\S]+completed/);
+    expect(JSON.parse(readFileSync(resultFile, "utf8")).metadata.inputsSha256).toBe(updated.metadata.inputsSha256);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}, 30_000);
