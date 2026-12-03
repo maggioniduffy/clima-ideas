@@ -10,7 +10,7 @@ import { DEFAULT_TOGGLES, TOP_N, responseRatios, revealEvent, type ArToggles, ty
 import { useEnsoExtremes } from "../layers/useEnsoExtremes";
 import { useEnsoStats } from "../layers/useEnsoStats";
 import { basemapAvailable, buildBasemapLayer } from "../layers/basemapLayer";
-import { buildReliefLayer } from "../layers/reliefLayer";
+import { buildReliefLayer, reliefBounds } from "../layers/reliefLayer";
 import { useRivers } from "../layers/rivers";
 import { buildRiverLineLayer, useReferenceLayers } from "../layers/referenceLayers";
 import { CONVECTION_LAYER_ID } from "../layers/convectionIdf";
@@ -27,6 +27,7 @@ import { useTheme } from "../theme/themeStore";
 import { ClockBox } from "./ClockBox";
 import { DebrisLegend } from "./DebrisLegend";
 import { DetailCard } from "./DetailCard";
+import { DisclosureScope } from "./Disclosure";
 import { EventListCard } from "./EventListCard";
 import { Inspector } from "./Inspector";
 import { LayerPanel } from "./LayerPanel";
@@ -124,9 +125,15 @@ export function Shell() {
     setBackgroundState(m);
     writeBackground(m);
   };
+  // "Ambos": the basemap is clipped to the relief rectangle; outside it the map looks like "Relieve".
+  const reliefData = s.activeRelief?.data ?? null;
+  const basemapClip = useMemo(
+    () => (background === "both" && reliefData ? reliefBounds(reliefData) : null),
+    [background, reliefData],
+  );
   const basemap = useMemo(
-    () => (hasBasemap ? buildBasemapLayer(theme, background !== "relief") : null),
-    [hasBasemap, theme, background],
+    () => (hasBasemap ? buildBasemapLayer(theme, background !== "relief", undefined, basemapClip) : null),
+    [hasBasemap, theme, background, basemapClip],
   );
   // AR event filter: year and month toggles, ranking key and the "top N" switch (state lives here, no store).
   // A selected event that the filter hides stays selected: the map and the replay keep working.
@@ -260,6 +267,7 @@ export function Shell() {
           onSelect={s.select}
         />
       </TopBar>
+      <DisclosureScope selection={JSON.stringify([s.selectedId, s.selectedPointId, ar.selectedEventId, debris.selectedId])}>
       <div className="shell-body" data-expanded={expanded ? "" : undefined}>
         <MapCanvas
           basemap={basemap}
@@ -377,6 +385,7 @@ export function Shell() {
           />
         </div>
       </div>
+      </DisclosureScope>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Disclosure } from "./Disclosure";
 import { Fragment, useState } from "react";
 import { es } from "../i18n/es";
 import type { OutOfRangeInput, Seasonal, SeasonalLead, SeasonalModel, SeasonalTarget } from "../layers/forecast";
@@ -143,12 +144,6 @@ export function SeasonalView({ seasonal }: { seasonal: Seasonal | undefined }) {
         <dd data-testid="seasonal-estado">{seasonal.estado ?? NO_DATA}</dd>
         <dt>{t.issued}</dt>
         <dd className="num" data-testid="seasonal-issued">{seasonal.issue_date ? formatDateEs(seasonal.issue_date) : NO_DATA}</dd>
-        <dt>{t.model}</dt>
-        <dd data-testid="seasonal-model">{seasonal.model_version ?? NO_DATA}</dd>
-        <dt>{t.period}</dt>
-        <dd className="num" data-testid="seasonal-period">{seasonal.period ?? NO_DATA}</dd>
-        <dt className="kv-wide">{t.sources}</dt>
-        <dd className="kv-wide" data-testid="seasonal-source">{seasonal.source ?? NO_DATA}</dd>
       </dl>
       {seasonal.notices && seasonal.notices.length > 0 && (
         <section className="fc-notices flood-warn" data-testid="seasonal-notices" aria-label={t.noticesTitle}>
@@ -168,16 +163,26 @@ export function SeasonalView({ seasonal }: { seasonal: Seasonal | undefined }) {
           </div>
           <section className="hind-section" data-testid="seasonal-target" data-target={target.id} aria-label={t.targets[target.id] ?? target.label}>
             <TargetTable target={target} />
-            {target.note && (
-              <p className="conv-note" data-testid="seasonal-note">
-                {target.note}
-              </p>
-            )}
           </section>
         </Fragment>
       ) : (
         <p className="empty">{t.noTargets}</p>
       )}
+      <Disclosure key={target?.id} label={target?.note ? es.disclosure.sourcesNotes : es.disclosure.sourcesModel}>
+        <dl className="kv">
+          <dt>{t.model}</dt>
+          <dd data-testid="seasonal-model">{seasonal.model_version ?? NO_DATA}</dd>
+          <dt>{t.period}</dt>
+          <dd className="num" data-testid="seasonal-period">{seasonal.period ?? NO_DATA}</dd>
+          <dt className="kv-wide">{t.sources}</dt>
+          <dd className="kv-wide" data-testid="seasonal-source">{seasonal.source ?? NO_DATA}</dd>
+        </dl>
+        {target?.note && (
+          <p className="conv-note" data-testid="seasonal-note">
+            {target.note}
+          </p>
+        )}
+      </Disclosure>
     </div>
   );
 }

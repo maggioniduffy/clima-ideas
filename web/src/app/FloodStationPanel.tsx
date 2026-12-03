@@ -1,3 +1,4 @@
+import { Disclosure } from "./Disclosure";
 import type { FloodMaximum, FloodStationDetail } from "../api/client";
 import { es } from "../i18n/es";
 import type { FloodStationState } from "../layers/useFloodStation";
@@ -84,10 +85,10 @@ function ReturnPeriodChart({ d, w }: { d: FloodStationDetail; w: number }) {
           {t}
         </text>
       ))}
-      <text x={(M.l + W - M.r) / 2} y={H - 3} textAnchor="middle" className="flood-axis">
+      <text x={(M.l + W - M.r) / 2} y={H - 8} textAnchor="middle" className="flood-axis">
         {es.flood.axisT}
       </text>
-      <text x={4} y={12} className="flood-axis">
+      <text x={12} y={18} className="flood-axis">
         {es.flood.axisQ}
       </text>
       {inBand.length > 1 && (
@@ -194,9 +195,7 @@ export function FloodStationPanel({
       <h4>{es.flood.returnTitle}</h4>
       <figure className="flood-figure">
         <ReturnPeriodChart d={d} w={w} />
-        <figcaption>
-          {[d.source, yearsOf(d.period), d.has_gev && es.flood.ci].filter(Boolean).join(es.events.sep)}
-        </figcaption>
+        {d.has_gev && <figcaption>{es.flood.ci}</figcaption>}
         {d.gev?.irregular && (
           <p className="flood-warn" data-testid="flood-irregular">
             {es.flood.irregular}
@@ -237,6 +236,9 @@ export function FloodStationPanel({
           </li>
         ))}
       </ol>
+      <Disclosure key={`sources-${d.id}`} label={es.disclosure.sources}>
+        <p className="conv-note">{[d.source, yearsOf(d.period)].filter(Boolean).join(es.events.sep)}</p>
+      </Disclosure>
       {(d as FloodStationDetail & { has_events?: boolean }).has_events && <FloodEventCard key={d.id} stationId={d.id} width={w} />}
     </div>
   );

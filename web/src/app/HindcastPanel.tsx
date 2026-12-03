@@ -1,3 +1,4 @@
+import { Disclosure } from "./Disclosure";
 import { useState } from "react";
 import { es } from "../i18n/es";
 import {
@@ -60,10 +61,10 @@ function ForecastChart({ ev, leads, lead, w, members }: { ev: HindcastEvent; lea
           {l}
         </text>
       ))}
-      <text x={(M.l + w - M.r) / 2} y={H - 3} textAnchor="middle" className="flood-axis">
+      <text x={(M.l + w - M.r) / 2} y={H - 8} textAnchor="middle" className="flood-axis">
         {es.hindcast.axisLead}
       </text>
-      <text x={4} y={12} className="flood-axis">
+      <text x={12} y={18} className="flood-axis">
         {es.hindcast.axisMm}
       </text>
       {members > 1 && <path d={bandBetween(leads, ev.min, ev.max, s)} className="flood-band" data-testid="hindcast-forecast-band" />}
@@ -102,10 +103,10 @@ function SkillChart({ skill, leads, lead, w }: { skill: ModelSkill; leads: numbe
           {l}
         </text>
       ))}
-      <text x={(M.l + w - M.r) / 2} y={H - 3} textAnchor="middle" className="flood-axis">
+      <text x={(M.l + w - M.r) / 2} y={H - 8} textAnchor="middle" className="flood-axis">
         {es.hindcast.axisLead}
       </text>
-      <text x={4} y={12} className="flood-axis">
+      <text x={12} y={18} className="flood-axis">
         {es.hindcast.axisCrpss}
       </text>
       <path d={bandBetween(leads, skillByLead(skill.crpss, leads, "lo"), skillByLead(skill.crpss, leads, "hi"), s)} className="flood-band" data-testid="hindcast-skill-band" />
@@ -186,11 +187,6 @@ function AnalogsSection({ analogs, event }: { analogs: AnalogsData; event: Hindc
   return (
     <section className="hind-section" data-testid="hindcast-analogs" aria-labelledby="hindcast-analogs-title">
       <h4 id="hindcast-analogs-title">{es.hindcast.analogsTitle}</h4>
-      {note && (
-        <p className="conv-note" data-testid="hindcast-analogs-note">
-          {note}
-        </p>
-      )}
       <div className="hind-table-wrap">
         <table className="debris-table hind-table" data-testid="hindcast-analogs-table">
           <thead>
@@ -220,6 +216,13 @@ function AnalogsSection({ analogs, event }: { analogs: AnalogsData; event: Hindc
         </table>
       </div>
       <p className="conv-note">{es.hindcast.analogsRainNote}</p>
+      {note && (
+        <Disclosure key={event.event_id} label={es.disclosure.method}>
+          <p className="conv-note" data-testid="hindcast-analogs-note">
+            {note}
+          </p>
+        </Disclosure>
+      )}
     </section>
   );
 }
@@ -265,9 +268,6 @@ function Loaded({ cases, skill, analogs, source, period, license }: { cases: Hin
           </span>
         ))}
         {es.hindcast.stop}
-      </p>
-      <p className="conv-note" data-testid="hindcast-source">
-        {[source, es.hindcast.periodLabel(period)].join(es.events.sep)}
       </p>
       <div className="conv-col" ref={fcRef}>
         <div className="conv-seg" role="group" aria-label={es.hindcast.modelLabel}>
@@ -353,15 +353,11 @@ function Loaded({ cases, skill, analogs, source, period, license }: { cases: Hin
       </div>
       <section className="hind-section" aria-labelledby="hindcast-gate-title">
         <h4 id="hindcast-gate-title">{es.hindcast.gateTitle}</h4>
-        <p className="conv-note" data-testid="hindcast-gate-note">
-          {es.hindcast.gateNote(skill.gate.fc_source, skill.gate.fc_period, Math.round(skill.gate.quantile * 100))}
-        </p>
         <GateTable skill={skill} lead={lead} />
       </section>
       {analogs && ev && <AnalogsSection analogs={analogs} event={ev} />}
       {aifs.rows.length > 0 && (
-        <details className="conv-notes" data-testid="hindcast-aifs">
-          <summary>{es.hindcast.aifsSummary}</summary>
+        <Disclosure key={ev?.event_id} label={es.hindcast.aifsSummary} data-testid="hindcast-aifs">
           <p className="conv-note">{es.hindcast.aifsNote(aifs.n_event, formatDateEs(aifs.first), formatDateEs(aifs.last))}</p>
           <div className="hind-table-wrap">
             <table className="debris-table hind-table" data-testid="hindcast-aifs-table">
@@ -391,11 +387,23 @@ function Loaded({ cases, skill, analogs, source, period, license }: { cases: Hin
               </tbody>
             </table>
           </div>
-        </details>
+        </Disclosure>
       )}
-      <p className="conv-note" data-testid="hindcast-license">
-        {es.hindcast.licenseLine(license ?? cases.license, cases.obs_source)}
-      </p>
+      <Disclosure key={`sources-${ev?.event_id}`} label={es.disclosure.sourcesNotes}>
+        <Disclosure label={es.disclosure.sources}>
+          <p className="conv-note" data-testid="hindcast-source">
+            {[source, es.hindcast.periodLabel(period)].join(es.events.sep)}
+          </p>
+          <p className="conv-note" data-testid="hindcast-license">
+            {es.hindcast.licenseLine(license ?? cases.license, cases.obs_source)}
+          </p>
+        </Disclosure>
+        <Disclosure label={es.disclosure.evidenceGate}>
+          <p className="conv-note" data-testid="hindcast-gate-note">
+            {es.hindcast.gateNote(skill.gate.fc_source, skill.gate.fc_period, Math.round(skill.gate.quantile * 100))}
+          </p>
+        </Disclosure>
+      </Disclosure>
     </div>
   );
 }

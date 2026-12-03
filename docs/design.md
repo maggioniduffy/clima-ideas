@@ -11,7 +11,7 @@ Dirección "B · Arena" del lienzo de diseño del usuario: https://claude.ai/art
 - Mismo layout en ambos temas: mismas regiones y mismas cajas; solo cambian los tokens.
 - El acento es el mismo en ambos temas y se reserva para lo que importa (evento, selección, cabezal, barra destacada); siempre con `--casing` o texto oscuro.
 - Solo lo que funciona: no se muestran navegación de secciones, filtros ni botones sin acción.
-- Perspectiva de riesgo (reglas de `CLAUDE.md`): nunca niveles, colores, umbrales destacados ni consejos de acción. Siempre con incertidumbre, baseline, historial de aciertos y enlace a los avisos oficiales (SMN, AIC, Defensa Civil). Solo en el visor y solo si pasa la compuerta de `plan/06-forecast.md`; lo que no pasa se marca "Experimental". No es un sistema de alerta oficial.
+- Perspectiva de riesgo (reglas de `CLAUDE.md`): nunca niveles, colores por probabilidad o estado, umbrales destacados ni consejos de acción. Siempre con incertidumbre, climatología, historial de aciertos y enlaces a los avisos oficiales (SMN, AIC, Defensa Civil). Solo en el visor. La emisión que no pasa la compuerta de `plan/06-forecast.md` se marca "Experimental". No es un sistema de alerta oficial.
 
 ## Tokens
 
@@ -55,6 +55,7 @@ Outfit (Google Fonts, 300/400/500/600) para todo el texto de la interfaz; token 
 ## Controles
 
 - Objetivos de 44 px. Botones neutros sobre `--raised`; el primario (reproducir) redondo de 44 px sobre `--ctrl` con glifo de acento.
+- `Disclosure` usa `details` y `summary` nativos, con filas de 44 px, chevrón, foco visible y hasta dos niveles. Cada fila abre de forma independiente y vuelve a cerrarse al cambiar de selección. La etiqueta menciona las fuentes si las incluye. Los estados de verificación, avisos y enlaces oficiales, incertidumbre, emisión, extrapolación, errores, unidades, escalas y atribución del mapa quedan a la vista.
 - Píldoras de capa: un `<label>` que envuelve la casilla oculta visualmente (`layer-toggle-<id>`); activa = relleno `--ctrl`. Pueden estar varias activas. Logo: píldora con contorno de 1 px `--text` ("Clima Ideas"); botón de tema redondo de 44 px.
 - Controles segmentados (pestañas de vistas, regiones, ENSO, métricas, hindcast, vista IVT, fondo del mapa; clases `.seg`, `.conv-seg`, `.fc-tabs`, `.enso-tabs`, `.enso-metrics`): pista en píldora (radio 999 px) sobre `--raised`, opción activa `--ctrl` con texto `--on-ctrl`, segmentos de al menos 44 px. Solo tokens: dentro de la tarjeta inversa (`data-tone="inverse"`) `--raised`, `--ctrl` y `--on-ctrl` se reasignan y el control se lee igual en ambos temas. Sin radios de 4 / 7 / 8 / 10 px en controles.
 - Avisos y llamadas (`.fc-notices`, `.debris-warn`): radio 20 px, relleno `--raised`, sin bordes duros. Subtarjetas y pozos de gráficos: radio 20 px (`--radius-sub`). Filas elegibles: radio 20 px. Selectores y botones neutros: píldora.
@@ -68,14 +69,14 @@ Outfit (Google Fonts, 300/400/500/600) para todo el texto de la interfaz; token 
 ## Layout
 
 - Cabecera: píldora del logo, píldoras de capas y botón de tema. En escritorio no hay `aside` de capas; hasta 800 px las píldoras se desplazan en horizontal en una sola fila (sin cajón). El botón ENSO vive en la cabecera de la tarjeta de eventos.
-- Fila principal: `h1` con el título de la capa elegida; a la derecha hasta 3 cifras grandes que el panel de la capa ya calcula (eventos mostrados, estaciones, cuencas), cada una con su leyenda y la fuente y el período de la capa en una línea apagada. Sin nada que mostrar, solo el `h1`. Nunca resultados de estudio escritos a mano.
+- Fila principal: `h1` con el título de la capa elegida; a la derecha hasta 3 cifras grandes que el panel de la capa ya calcula (eventos mostrados, estaciones, cuencas), con sus leyendas. La fuente y el período de la capa quedan en un desplegable bajo las cifras. Sin nada que mostrar, solo el `h1`. Nunca resultados de estudio escritos a mano.
 - Cuerpo: grilla de tarjetas. La tarjeta del mapa ocupa 2 columnas (mínimo 420 px de alto); luego inspector, detalle y lista de eventos. La tarjeta de perspectiva / modelo usa `--inverse`. Hasta 800 px todo se apila en orden: cabecera, `h1`, cifras, mapa, tarjetas. Los tiradores siguen entre el mapa y la columna de tarjetas y sobre la línea de tiempo.
 - El inspector muestra filas etiqueta a la izquierda y valor a la derecha; la fuente y el período se conservan. Sin evento elegido, la ayuda del mapa queda en un desplegable (`details`). La tarjeta de detalle aloja los gráficos de la estación y la tabla ENSO cuando corresponden; sin contenido no se muestra. La lista de eventos tiene filas de 48 px (punto, nombre, valor y fecha en mono) y el conteo en el título.
 - Replays apilados: con la capa de ríos atmosféricos (evento elegido) y la de convección activas, cada replay es una fila propia (`.timeline-row`, controles y pista propios), nunca superpuestas. La tira crece para contenerlas (`timelineMinFor`: 184 px con el temporal, 304 px con ambos) y pasa a la forma de tarjeta de radio 28 px cuando supera 200 px.
 - Línea de tiempo: una píldora `--surface` (radio 999 px) con etiqueta, pista de 6 px sobre `--raised` con progreso en `--accent`, hora en `.num` y botón de reproducir redondo de 44 px sobre `--ctrl` con glifo de acento. Anterior / siguiente: redondos de 44 px sobre `--raised`. Las marcas conservan su posición porcentual y su color.
 - Gráficos: barras y puntos en `--text`, el destacado en `--accent` con `--casing`, fondos en `--chart-surface`; números mono solo dentro de los gráficos. Contraste de tinta verificado en `tokens.test.ts`; los escenarios de sensibilidad usan `--water`.
-- Con la capa de convección activa a 1440x900 la columna no se desplaza: tarjetas compactas, solo el gráfico IDF en la tarjeta de detalle y las notas largas (leyenda, extrapolación †, sesgo, celda, sensibilidad, replay) en un `<details>` "Ver notas" cerrado; fuente, período, licencia, la etiqueta "IDF solo con IMERG, sin corrección de sesgo" y la marca † de T 100 siempre visibles. El replay del temporal vive en la línea de tiempo y sigue el mismo cursor que los cuadros de lluvia del mapa.
-- Leyendas del mapa en un solo contenedor abajo a la izquierda (`.map-legends`, pila vertical sin superposición), con el selector de vista como control segmentado; los relojes (`.map-clocks`) arriba a la derecha durante una reproducción.
+- La tarjeta de convección muestra el gráfico IDF, su clave de incertidumbre, la etiqueta "IDF solo con IMERG, sin corrección de sesgo" y la extrapolación †. El desplegable "Fuentes y notas" reúne fuente, período, celda, sensibilidad, sesgo y notas del temporal. El replay del temporal vive en la línea de tiempo y sigue el mismo cursor que los cuadros de lluvia del mapa.
+- Leyendas del mapa en un solo contenedor abajo a la izquierda (`.map-legends`, pila vertical desplazable por encima de los controles), con fuentes de los datos en cada leyenda y atribución del mapa visible. El selector de vista usa un control segmentado; los relojes (`.map-clocks`) quedan arriba a la derecha durante una reproducción.
 
 ## Mapa base y cámara
 
@@ -116,6 +117,16 @@ En ambas vistas las celdas ERA5 siguen siendo seleccionables (hover/clic) aunque
 ## Panel de crecidas
 
 Gráficos SVG propios, solo con tokens: curva GEV y serie diaria en `--text`, banda IC 95 % y máximos anuales en `--text-muted` (banda translúcida), las 5 mayores crecidas en `--accent` con borde `--casing`. Los puntos y estaciones del mapa son `--ctrl`; el seleccionado va en `--accent` con contorno `--casing`; las reguladas se dibujan huecas con contorno.
+
+## Perspectiva de 1–10 días
+
+La vista sigue [el diseño aprobado](design/perspectiva.svg). Mantiene visibles la emisión, los estados de la región, los avisos y enlaces oficiales, el nombre del evento y su definición. Para `p_dia_riesgo`, el título es "Lluvia fuerte" y el umbral regional en mm viene de la emisión.
+
+Las tres filas de comparación tienen el mismo aspecto. Un día queda por debajo si el extremo superior de su intervalo es menor que el mínimo habitual, por encima si su extremo inferior supera el máximo habitual, y en "Como lo habitual" si los intervalos se cruzan o se tocan. Las filas vacías muestran un guion. Los días con datos faltantes o con probabilidad por encima del tope se enumeran en filas aparte.
+
+El gráfico SVG usa `--water` para el pronóstico y su intervalo y `--text-muted` para la climatología del día. El eje empieza en cero y se ajusta a los valores mostrados. El pronóstico y los extremos de su intervalo se recortan al tope y se rotulan con ">". La leyenda toma los límites habituales de los datos de la región y de cada mes que abarca la emisión. Los puntos huecos y los bloques vacíos indican que el veredicto retrospectivo no empieza con "pasa". Un bloque de borde discontinuo distingue "sin datos".
+
+"Todos los números (tabla)" ofrece la alternativa al gráfico, con los valores por anticipación y dos desplegables para el BSS y el historial prospectivo. Otros desplegables reúnen el modelo, las fuentes, los períodos, los estados por anticipación y las reglas de estado y tope. Cambiar de región o pestaña cierra los desplegables. Los detalles extensos siguen accesibles por teclado.
 
 ## Capa de convección (F3.5)
 

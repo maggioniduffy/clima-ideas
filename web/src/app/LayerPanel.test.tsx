@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import type { LayerManifest } from "../api/client";
 import { es } from "../i18n/es";
+import { ANALOGS_LAYER_ID, HINDCAST_LAYER_ID } from "../layers/hindcast";
 import { LayerPanel } from "./LayerPanel";
 
 const layer: LayerManifest = {
@@ -77,6 +78,14 @@ test("relief layers (a points layer with a .bin) are not listed in the menu", ()
   expect(screen.queryByTestId("layer-item-relief")).toBeNull();
   expect(screen.queryByText("Relieve")).toBeNull();
   expect(screen.getByTestId("layer-item-a")).toBeInTheDocument();
+});
+
+test("lists hindcast verification without a standalone analogs entry", () => {
+  const verification: LayerManifest = { ...layer, id: HINDCAST_LAYER_ID, kind: "series", files: ["cases.json", "skill.json"] };
+  const analogs: LayerManifest = { ...layer, id: ANALOGS_LAYER_ID, kind: "series", files: ["analogs.json"] };
+  render(<LayerPanel {...base} layers={[verification, analogs]} onToggle={vi.fn()} onSelect={vi.fn()} />);
+  expect(screen.getByTestId(`layer-item-${HINDCAST_LAYER_ID}`)).toBeInTheDocument();
+  expect(screen.queryByTestId(`layer-item-${ANALOGS_LAYER_ID}`)).not.toBeInTheDocument();
 });
 
 test("a menu with only a relief layer shows the empty state", () => {

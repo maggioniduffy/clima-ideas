@@ -1,3 +1,4 @@
+import { Disclosure } from "./Disclosure";
 import { es } from "../i18n/es";
 import type { HeroStat } from "./heroStats";
 
@@ -25,9 +26,11 @@ export function Hero({ title, stats = [], source = null }: Props) {
             ))}
           </ul>
           {source && (
-            <p className="hero-source" data-testid="hero-source">
-              {es.hero.sourcePeriod(source.source, source.period)}
-            </p>
+            <Disclosure label={es.disclosure.sources}>
+              <p className="hero-source" data-testid="hero-source">
+                {es.hero.sourcePeriod(source.source, source.period)}
+              </p>
+            </Disclosure>
           )}
         </div>
       )}

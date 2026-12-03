@@ -45,7 +45,8 @@ test("GEV station renders the return-period chart, the series chart and the top 
   expect(rows[0]).toHaveTextContent("26/06/2023");
   expect(rows[0]).toHaveTextContent("11.895 m³/s");
   expect(rows[0]).toHaveTextContent("T ≈ 134 años");
-  expect(screen.getByText(/SNIH \(SIPH\).*1945–2026.*IC 95 % bootstrap/)).toBeInTheDocument();
+  expect(screen.getByText(/SNIH \(SIPH\).*1945–2026/)).toBeInTheDocument();
+  expect(screen.getByText("IC 95 % bootstrap")).toBeVisible();
   expect(screen.getByTestId("return-period-chart")).toHaveTextContent("2");
   for (const t of ["2", "5", "10", "25", "50", "100", "200"])
     expect(within(screen.getByTestId("return-period-chart")).getAllByText(t).length).toBeGreaterThan(0);

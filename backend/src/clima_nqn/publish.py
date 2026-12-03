@@ -225,6 +225,30 @@ def plan_layer_uploads(root: Path, layer_id: str, prefix: str = "") -> list[Uplo
     return uploads
 
 
+def _live_index_read_error(exc: Exception) -> str:
+    text = f"cannot read the live {INDEX_NAME}: {type(exc).__name__}"
+    response = getattr(exc, "response", None)
+    if not isinstance(response, dict):
+        return text
+
+    error = response.get("Error")
+    code = error.get("Code") if isinstance(error, dict) else None
+    message = error.get("Message") if isinstance(error, dict) else None
+    metadata = response.get("ResponseMetadata")
+    status = metadata.get("HTTPStatusCode") if isinstance(metadata, dict) else None
+
+    details = []
+    if isinstance(code, str) and (code := " ".join(code.split())):
+        details.append(code)
+    if type(status) is int:
+        details.append(f"HTTP {status}")
+    if details:
+        text += f" ({', '.join(details)})"
+    if isinstance(message, str) and (message := " ".join(message.split())[:200]):
+        text += f": {message}"
+    return text
+
+
 def read_live_index(client: Any, bucket: str, prefix: str = "") -> list[dict]:
     """The live ``layers.json``; any failure to read or parse it raises PublishError."""
     pre = prefix.strip("/") + "/" if prefix.strip("/") else ""
@@ -232,7 +256,7 @@ def read_live_index(client: Any, bucket: str, prefix: str = "") -> list[dict]:
         obj = client.get_object(Bucket=bucket, Key=pre + INDEX_NAME)
         index = json.loads(obj["Body"].read())
     except Exception as exc:
-        raise PublishError(f"cannot read the live {INDEX_NAME}: {type(exc).__name__}") from exc
+        raise PublishError(_live_index_read_error(exc)) from exc
     if not isinstance(index, list) or not all(isinstance(e, dict) and "id" in e for e in index):
         raise PublishError(f"the live {INDEX_NAME} is not a list of layer manifests")
     return index

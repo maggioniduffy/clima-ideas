@@ -1,3 +1,4 @@
+import { Disclosure } from "./Disclosure";
 import { es } from "../i18n/es";
 import { fmtQ } from "../layers/debrisCatchments";
 
@@ -19,7 +20,9 @@ export function DebrisLegend({ domain, source }: { domain: [number, number] | nu
         ))}
       </div>
       <div className="map-legend-note">{es.debris.legendNote}</div>
-      <div className="map-legend-source">{es.debris.legendSource(source)}</div>
+      <Disclosure label={es.disclosure.sources}>
+  <div className="map-legend-source">{es.debris.legendSource(source)}</div>
+</Disclosure>
     </div>
   );
 }

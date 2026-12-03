@@ -1,3 +1,4 @@
+import { Disclosure } from "./Disclosure";
 import { useState } from "react";
 import { es } from "../i18n/es";
 import {
@@ -26,7 +27,8 @@ const fmtMm = (v: number) => num1.format(v);
 const M = { ...CHART_MARGIN, r: 56 };
 const DEFAULT_T = 10;
 
-const chartHeight = (w: number) => Math.round(Math.min(220, Math.max(132, w * 0.34)));
+// Tall plot: seven log-spaced return-period curves need vertical room to separate (the panel has it).
+const chartHeight = (w: number) => Math.round(Math.min(440, Math.max(200, w * 0.85)));
 
 function IdfChart({ idf, w, metric, t, showScenarios }: { idf: IdfData; w: number; metric: IdfMetric; t: number; showScenarios: boolean }) {
   const H = chartHeight(w);
@@ -80,10 +82,10 @@ function IdfChart({ idf, w, metric, t, showScenarios }: { idf: IdfData; w: numbe
           {durationLabel(d)}
         </text>
       ))}
-      <text x={(M.l + w - M.r) / 2} y={H - 3} textAnchor="middle" className="flood-axis">
+      <text x={(M.l + w - M.r) / 2} y={H - 8} textAnchor="middle" className="flood-axis">
         {es.convection.axisDuration}
       </text>
-      <text x={4} y={12} className="flood-axis">
+      <text x={12} y={18} className="flood-axis">
         {metric === "intensity" ? es.convection.axisIntensity : es.convection.axisDepth}
       </text>
       {bandRows.length > 1 && (
@@ -135,8 +137,8 @@ export interface ConvectionPanelProps {
 }
 
 /**
- * Detail-card content of the `convection-idf` layer: the IDF chart with its source rows. The storm replay lives in the
- * timeline strip (ConvectionReplay); the long explanatory notes sit in a closed "Ver notas" disclosure.
+ * Detail-card content of the `convection-idf` layer. Source context sits below the chart and its uncertainty key.
+ * The storm replay lives in the timeline strip.
  */
 export function ConvectionPanel({ state, source, period }: ConvectionPanelProps) {
   const [metric, setMetric] = useState<IdfMetric>("intensity");
@@ -204,38 +206,39 @@ export function ConvectionPanel({ state, source, period }: ConvectionPanelProps)
           <IdfChart idf={idf} w={idfW} metric={metric} t={t} showScenarios={showScenarios} />
         </figure>
       </div>
-      <p className="conv-note" data-testid="idf-source">
-        {[
-          source,
-          es.convection.periodLabel(idf.period),
-          period,
-        ].join(es.events.sep)}
+      <p className="conv-note" data-testid="idf-legend">
+        {legend}
+      </p>
+      <p className="conv-note" data-testid="idf-extrapolation">
+        {es.convection.extrapolation(idf.extrapolation_above_t, idf.n_years)}
       </p>
       <p className="flood-warn" data-testid="conv-not-alert">
         {es.convection.notAlert}
       </p>
-      <details className="conv-notes" data-testid="conv-notes">
-        <summary>{es.convection.notesSummary}</summary>
-        <p className="conv-note" data-testid="idf-legend">
-          {legend}
-        </p>
-        <p className="conv-note" data-testid="idf-scenarios-note">
-          {scenariosNote}
-        </p>
-        <p className="conv-note" data-testid="idf-cell">
-          {cellNote}
-        </p>
-        <p className="conv-note" data-testid="idf-extrapolation">
-          {es.convection.extrapolation(idf.extrapolation_above_t, idf.n_years)}
-        </p>
-        <p className="conv-note" data-testid="conv-bias-caveat">
-          {es.convection.biasCaveat(fmtMm(cmp.imerg_mm), fmtMm(cmp.station.value_mm))}
-        </p>
-        <p className="conv-note">{es.convection.replayCaption}</p>
-        <p className="conv-note" data-testid="compare-station-note">
-          {stationNote}
-        </p>
-      </details>
+      <Disclosure label={es.disclosure.sourcesNotes} data-testid="conv-notes">
+        <Disclosure label={es.disclosure.sourceIdf}>
+          <p className="conv-note" data-testid="idf-source">
+            {[source, es.convection.periodLabel(idf.period), period].join(es.events.sep)}
+          </p>
+          <p className="conv-note" data-testid="idf-scenarios-note">
+            {scenariosNote}
+          </p>
+          <p className="conv-note" data-testid="idf-cell">
+            {cellNote}
+          </p>
+        </Disclosure>
+        <Disclosure label={es.disclosure.bias} data-testid="conv-bias-notes">
+          <p className="conv-note" data-testid="conv-bias-caveat">
+            {es.convection.biasCaveat(fmtMm(cmp.imerg_mm), fmtMm(cmp.station.value_mm))}
+          </p>
+        </Disclosure>
+        <Disclosure label={es.disclosure.replay}>
+          <p className="conv-note">{es.convection.replayCaption}</p>
+          <p className="conv-note" data-testid="compare-station-note">
+            {stationNote}
+          </p>
+        </Disclosure>
+      </Disclosure>
     </div>
   );
 }

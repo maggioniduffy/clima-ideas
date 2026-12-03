@@ -1,3 +1,4 @@
+import { Disclosure } from "./Disclosure";
 import { useState } from "react";
 import type { ArEvent, ArResponses, ArStationResponse } from "../api/client";
 import { es } from "../i18n/es";
@@ -54,7 +55,7 @@ function StationChart({ r, event, responses, width }: { r: ArStationResponse; ev
             </text>
           </g>
         ))}
-        <text x={4} y={12} className="flood-axis">
+        <text x={12} y={18} className="flood-axis">
           {es.events.responses.axisQ}
         </text>
         <rect
@@ -144,10 +145,12 @@ export function ArResponseChart({ responses, event }: { responses: ArResponses; 
         <StationChart key={r.station_id} r={r} event={event} responses={responses} width={w} />
       ))}
       <p className="empty">{es.events.responses.legend(responses.window_days_after)}</p>
-      <p className="empty" data-testid="ar-response-note">{responses.note}</p>
-      <p className="empty" data-testid="ar-response-source">
-        {es.events.responses.source(responses.source, responses.period)}
-      </p>
+      <Disclosure key={selector ? shown[0]?.station_id : event.event_id} label={es.disclosure.sourcesNotes}>
+        <p className="empty" data-testid="ar-response-note">{responses.note}</p>
+        <p className="empty" data-testid="ar-response-source">
+          {es.events.responses.source(responses.source, responses.period)}
+        </p>
+      </Disclosure>
     </div>
   );
 }

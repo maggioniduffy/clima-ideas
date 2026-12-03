@@ -19,8 +19,51 @@ export const OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright";
 export const basemapUrl = (theme: Theme, key: string = BASEMAP_KEY): string =>
   `https://basemaps.cartocdn.com/rastertiles/${BASEMAP_STYLE[theme]}/{z}/{x}/{y}@2x.png?key=${encodeURIComponent(key)}`;
 
+type Bounds = [number, number, number, number];
+
+const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+
+export interface CropRect {
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+  /** Geographic bounds of the cropped sub-rectangle. */
+  bounds: Bounds;
+}
+
+/**
+ * Sub-rectangle of a Web Mercator tile image that lies inside `clip`: null when the tile is fully outside.
+ * Longitude maps linearly to pixel columns; latitude maps to pixel rows through the Mercator y formula.
+ */
+export function cropRect(tile: Bounds, clip: Bounds, imgW: number, imgH: number): CropRect | null {
+  const [tw, ts, te, tn] = tile;
+  const w = Math.max(tw, clip[0]);
+  const s = Math.max(ts, clip[1]);
+  const e = Math.min(te, clip[2]);
+  const n = Math.min(tn, clip[3]);
+  if (w >= e || s >= n) return null;
+  const yTop = mercY(tn);
+  const ySpan = yTop - mercY(ts);
+  const sy = ((yTop - mercY(n)) / ySpan) * imgH;
+  const syEnd = ((yTop - mercY(s)) / ySpan) * imgH;
+  const sx = ((w - tw) / (te - tw)) * imgW;
+  const sxEnd = ((e - tw) / (te - tw)) * imgW;
+  return { sx, sy, sw: sxEnd - sx, sh: syEnd - sy, bounds: [w, s, e, n] };
+}
+
+function cropImage(image: ImageBitmap, r: CropRect): CanvasImageSource {
+  const w = Math.max(1, Math.round(r.sw));
+  const h = Math.max(1, Math.round(r.sh));
+  const canvas: HTMLCanvasElement | OffscreenCanvas =
+    typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(w, h) : Object.assign(document.createElement("canvas"), { width: w, height: h });
+  const ctx = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+  ctx?.drawImage(image, r.sx, r.sy, r.sw, r.sh, 0, 0, w, h);
+  return canvas;
+}
+
 /** Raster basemap: deck.gl tiles drawn flat under every other layer. */
-export function buildBasemapLayer(theme: Theme, visible = true, key: string = BASEMAP_KEY) {
+export function buildBasemapLayer(theme: Theme, visible = true, key: string = BASEMAP_KEY, clip: Bounds | null = null) {
   return new TileLayer({
     id: BASEMAP_LAYER_ID,
     data: basemapUrl(theme, key),
@@ -30,14 +73,27 @@ export function buildBasemapLayer(theme: Theme, visible = true, key: string = BA
     maxZoom: 18,
     visible: visible && basemapAvailable(key),
     pickable: false,
+    ...(clip ? { extent: clip } : {}),
+    ...(clip ? { updateTriggers: { renderSubLayers: clip } } : {}),
     renderSubLayers: (props) => {
       const { boundingBox } = props.tile;
       const [[west, south], [east, north]] = boundingBox as [[number, number], [number, number]];
       const { data, ...rest } = props as typeof props & { data: unknown };
+      let image = data as ImageBitmap | null;
+      let bounds: Bounds = [west, south, east, north];
+      if (clip) {
+        const inside = west >= clip[0] && south >= clip[1] && east <= clip[2] && north <= clip[3];
+        if (!inside) {
+          const r = cropRect(bounds, clip, image?.width ?? 512, image?.height ?? 512);
+          if (!r) return null;
+          bounds = r.bounds;
+          if (image) image = cropImage(image, r) as unknown as ImageBitmap;
+        }
+      }
       return new BitmapLayer({
         id: props.id,
-        image: data as ImageBitmap | null,
-        bounds: [west, south, east, north],
+        image,
+        bounds,
         opacity: rest.opacity,
         pickable: false,
       });
