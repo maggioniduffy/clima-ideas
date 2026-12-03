@@ -12,7 +12,7 @@ Copernicus GLO-30 (reusar F0.5), suelo y cobertura (F0.8), lluvias de diseño de
 
 ## Tareas
 
-Núcleo: F4.1–F4.3. Extensión: F4.4–F4.6, solo si F4.4a da bien (ver `plan.md`, Rumbo 2). La fase no bloquea a la 5 ni a la 6.
+Núcleo: F4.1–F4.3. Extensión: F4.4 y F4.6, reabierta con flowsim sin validar contra un evento (`odd/tasks/flowsim-debris.md`). La fase no bloquea a la 5 ni a la 6.
 
 | ID | Tarea | Agente | Hecho cuando |
 |---|---|---|---|
@@ -20,13 +20,13 @@ Núcleo: F4.1–F4.3. Extensión: F4.4–F4.6, solo si F4.4a da bien (ver `plan.
 | F4.2 ✅ | Caudal pico por SCS-CN para cada lluvia de diseño | Sonnet | Unit contra ejemplo de manual |
 | F4.3 ✅ | Capa: cuencas ordenadas por caudal pico | Sonnet | e2e: elegir cuenca e inspeccionar |
 | F4.4a ✅ | Prueba de factibilidad: motor 2D de HEC-RAS por línea de comando en Linux sobre un caso de ejemplo, y un evento neuquino con mancha o daños documentados para comparar | Opus | Informe con sí o no para cada punto; con un no, F4.4–F4.6 no se hacen |
-| F4.4 ⏸ | Caso HEC-RAS 2D de un cañadón vs. evento conocido | Opus (difícil) + usuario si requiere GUI | Mancha simulada vs. registro del evento |
-| F4.5 ⏸ | ML (alta): emulador U-Net entrenado con cientos de simulaciones | Sonnet implementa, Haiku corre simulaciones y entreno | Error vs. HEC-RAS medido |
-| F4.6 ⏸ | Escenarios: elegir período de retorno y ver la mancha del emulador | Sonnet | e2e del selector y la mancha |
+| F4.4 | Mancha por cuenca con flowsim (aguas someras 2D, reemplaza a HEC-RAS): DEM, tormenta y escenario por cuenca | Codex | Corrida real de una cuenca; sin comparación con un evento |
+| F4.5 ✖ | Emulador U-Net: descartado (2026-11-28, usuario), flowsim corre directo | — | — |
+| F4.6 | Escenarios: período de retorno y CN, mancha precalculada y simulación en vivo | Codex | e2e del selector y la mancha |
 
 ## Entregable
 
-Núcleo: mapa de cuencas por caudal pico. Extensión: un caso HEC-RAS validado y el emulador comparado.
+Núcleo: mapa de cuencas por caudal pico. Extensión: mancha simulada con flowsim, «sin verificar para sitios reales».
 
 ## Avance
 
@@ -75,6 +75,8 @@ Núcleo: mapa de cuencas por caudal pico. Extensión: un caso HEC-RAS validado y
 - Publicación (2026-11-21): capa `debris-catchments` subida al bucket R2 `nqn` (`catchments.geojson`, `peaks.json` y
   `manifest.json`). El índice `layers.json` se fusionó con el publicado (5 capas) en lugar de regenerarlo, porque la
   sesión solo tenía esta capa en `data/processed`. La web se desplegó desde `main` (Deploy web, corrida 4, éxito).
+- Reapertura (2026-11-28, decisión del usuario): flowsim 0.1.0 cubre el motor; la falta de un evento con mancha sigue abierta, así que
+  F4.4 y F4.6 se hacen sin validar. Prueba del 2026-12-03: cuenca 184, 2 h simuladas en 9,7 s en CPU con lluvia de prueba.
 
 ## Abierto
 

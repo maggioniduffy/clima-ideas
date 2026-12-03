@@ -1,0 +1,62 @@
+# flowsim in the debris layer (phase 4, F4.4–F4.6)
+
+Objective: flood extent per small catchment, precomputed and live, with flowsim. Branch `maggioniduffy/phase-4-flowsim`.
+Delivery: `ask-on-risk`, chain strategy pending. Runners: `uv run pytest` (backend), `pnpm vitest run` / Playwright (web).
+Package contract: `docs/research/flowsim-handoff.md` (copy of the user's hand-off).
+
+## Specs
+
+- **S1 Gate.** User choice: "Reopen, unvalidated": "simulate catchments with the design storms, show the flood extent labelled
+  'sin verificar para sitios reales'. The April 2014 event comparison stays open. Drop the U-Net emulator (F4.5)".
+- **S2 Run mode.** User choice: "Precompute the ranked catchments × return periods offline (Node, CPU) and publish maxH rasters
+  to R2; also let the user re-run a chosen catchment live in the browser (WebGPU, CPU fallback in a Worker)."
+- **S3 Files.** Under `debris-catchments/` (names relative to the layer directory; all ids are strings):
+  - `flood/index.json`: `{version:1, ids:[...], dem:{path:"flood/dem/{id}.tif", source:{name,attribution,period,verified:false,url}},
+    catchment:{source,period}, manning:{n,source:"sin verificar",period:"sin verificar"}, cell_size_m:30, tail_s:21600,
+    storms:"flood/storms.json", files:[every other flood file written by this command], notes:[Spanish strings]}`
+  - `flood/storms.json`: `{version:1, source, period, method, duration_s:86400, step_s:1800, storms:{"<T>":{"<cnId>":
+    {"series":[{t_s,intensity_mm_h}], "total_mm", "excess_mm"}}}}`; T from `peaks.json.return_periods`, cnId from `peaks.json.cn.scenarios`.
+  - `flood/dem/<id>.tif`: EPSG:4326 Float32 GLO-30 crop, catchment bbox plus a 0.003° buffer.
+  - `flood/results.json` (batch): `{version:1, runs:[{id,t,cn,json,maxh}], files:[...]}`.
+  - `flood/results/<id>_T<t>_<cn>.json`: `{schemaVersion, metadata, provenance, grid, points, verificationStatus, sources,
+    maxH:<the SideFileRef of exportResult, path = the .bin>}`; no snapshots. `.maxH.bin`: the maxH side file, bytes unchanged.
+- **S4 Storm.** 24 h alternating-block hyetograph, 48 blocks of 1800 s, from `peaks.json.rain.depth_mm` (log-log interpolation in
+  duration between tabulated values). Then cumulative SCS-CN excess per step (`stages/debris/scs.py`, Ia = 0.2 S). Both choices are
+  the project's own, "sin verificar"; flowsim has no infiltration.
+- **S5 Scenario.** One function builds the v1 scenario for batch and live: polygon and outlet from `catchments.geojson`, DEM, Manning,
+  storm, `output.points` = outlet, run until `duration_s + tail_s`. Goes through `validateScenario`. Never invents source or period.
+- **S6 Panel.** Show `result.verificationStatus` and, next to results, "Modelo verificado con casos de referencia; sin verificar
+  para sitios reales", verbatim. Show every provenance entry (source and period) as it arrives. Empty point series: "sin datos".
+  Say GPU or CPU. Say precomputed or live. A live run has progress and cancel; a stale run never replaces a newer selection.
+- **S7 Overlay.** maxH drawn at its UTM placement (row 0 = south, origin = SW corner). Depth < 0.05 m is transparent (own criterion,
+  stated in the legend). Only the catchment is simulated: nothing is computed downstream of the outlet, and the panel says so.
+- **S8 Batch.** Top 20 ranked by peak at T 10 and CN 85, × 6 T, CN 85 (120 runs), resumable, CPU, a failed run is listed and does not stop the rest.
+- **S9 Publish.** `flood/` files reach R2 and the local API. Uploading and deploying ask the user first.
+
+Constraints for all: code and file names in English, UI in Spanish; no commits, pushes or uploads by workers; nothing invented.
+Machine limits: each worker ≤ 3 GB and 300 % CPU for heavy commands (`systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0
+-p CPUQuota=300% --quiet nice -n 10 <cmd>`), vitest 2 forks, Playwright `--workers=1`, pause if `sensors` Tctl > 85 °C.
+
+## Tasks
+
+- [x] T0 (S1) plan rewrite and this document — inline (documentation)
+- [ ] T1 (S3 index/storms/dem, S4, S9 code) backend — Codex worker (role override + parallel with T2)
+- [ ] T2 (S5, S6, S7) web — Codex worker (parallel with T1)
+- [ ] T3 (S8, S3 results) batch runner, e2e fixture and spec — Codex worker after T1, T2
+- [ ] T3v independent check of T1–T3 — fresh worker, one round (risk items 5, 6)
+- [ ] T4 (S8) real run — after T3v
+- [ ] T5 (S9) publish and deploy — ask the user
+- [ ] T6 close `plan.md`, `plan/04`, `docs/architecture.md` — inline
+
+## Log
+
+- L1 (2026-11-28, user): "The app to use as hec-ras is done and published, there you have the handoff. Make plan to complete the
+  phase 4 with /orchestration". Then: "Just plan it, don't start it".
+- L2 (2026-12-03, user): "Resume and start plan /orchestration".
+- Spike (2026-12-03, scratch): flowsim 0.1.0 in Node 24, CPU, catchment 184 (18.6 km², 450×125 cells at 30 m, 20,683 active),
+  uniform 3 mm/h for 1 h + 1 h tail: 9.7 s, 573 steps. One run on a placeholder storm, with a 200 % CPU quota.
+- Corrections to the approved plan: the inputs come from the published layer (`catchments.geojson`, `peaks.json`), so no parquet
+  and no regenerated catchments; one storm file and no per-catchment scenario file; the plan's "fast enough on GPU" had not been
+  measured and GPU is still unmeasured; the plan's check "mancha below the outlet" was wrong (S7). GLO-30 tiles are in the main
+  checkout (`data/raw/glo30`). Codex models per user memory: gpt-6.2-sol implements, gpt-6.1-terra verifies. The verifier is Terra
+  instead of the plan's Claude reviewer for that reason.
