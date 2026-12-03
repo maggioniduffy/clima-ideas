@@ -13,6 +13,8 @@ import {
   type DebrisPeaks,
 } from "../layers/debrisCatchments";
 import type { DebrisState } from "../layers/useDebrisCatchments";
+import type { DebrisFloodState } from "../layers/useDebrisFlood";
+import { DebrisFlood } from "./DebrisFlood";
 import { formatLatLon } from "./eventFormat";
 
 export interface DebrisPanelProps {
@@ -20,12 +22,13 @@ export interface DebrisPanelProps {
   /** Layer manifest values: source and period of the data shown. */
   source: string;
   period: string;
+  flood?: DebrisFloodState;
 }
 
 const T_NOTE = (peaks: DebrisPeaks) => peaks.return_periods.filter((t) => t > peaks.extrapolation_above_t);
 
 /** Detail-card content of the `debris-catchments` layer: selectors, ranked list, selected catchment and caveats. */
-export function DebrisPanel({ state, source, period }: DebrisPanelProps) {
+export function DebrisPanel({ state, source, period, flood = { status: "unavailable" } }: DebrisPanelProps) {
   const { status, peaks, t, cnId, selected, top, geo } = state;
   if (status === "loading" || status === "idle") return <p className="empty">{es.debris.loading}</p>;
   if (status === "error" || !peaks || !geo || !cnId) return <p className="empty">{es.debris.error}</p>;
@@ -222,6 +225,8 @@ export function DebrisPanel({ state, source, period }: DebrisPanelProps) {
           {es.debris.noSelection}
         </p>
       )}
+
+      <DebrisFlood state={flood} />
 
       <p className="conv-note" data-testid="debris-source">
         {[

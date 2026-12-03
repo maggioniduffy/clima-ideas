@@ -20,6 +20,8 @@ Package contract: `docs/research/flowsim-handoff.md` (copy of the user's hand-of
   - `flood/results.json` (batch): `{version:1, runs:[{id,t,cn,json,maxh}], files:[...]}`.
   - `flood/results/<id>_T<t>_<cn>.json`: `{schemaVersion, metadata, provenance, grid, points, verificationStatus, sources,
     maxH:<the SideFileRef of exportResult, path = the .bin>}`; no snapshots. `.maxH.bin`: the maxH side file, bytes unchanged.
+- **S3b Manifest.** `manifest.json` `files` lists `flood/index.json` (written by `flowsim-inputs`) and `flood/results.json` (written by the
+  batch), once each, other fields and order kept; this is how the web knows they exist (same convention as `frames/index.json`).
 - **S4 Storm.** 24 h alternating-block hyetograph, 48 blocks of 1800 s, from `peaks.json.rain.depth_mm` (log-log interpolation in
   duration between tabulated values). Then cumulative SCS-CN excess per step (`stages/debris/scs.py`, Ia = 0.2 S). Both choices are
   the project's own, "sin verificar"; flowsim has no infiltration.
@@ -41,8 +43,8 @@ Machine limits: each worker ≤ 3 GB and 300 % CPU for heavy commands (`systemd-
 
 - [x] T0 (S1) plan rewrite and this document — inline (documentation)
 - [x] T1 (S3 index/storms/dem, S4, S9 code) backend — Codex worker (role override + parallel with T2); commit `feat(debris): flowsim inputs`
-- [ ] T2 (S5, S6, S7) web — Codex worker (parallel with T1)
-- [ ] T3 (S8, S3 results) batch runner, e2e fixture and spec — Codex worker after T1, T2
+- [x] T2 (S5, S6, S7) web — Codex worker (parallel with T1); commit `feat(web): flood extent`; seam fixes in T3
+- [ ] T3 (S8, S3 results, S3b, S6 fixes) batch runner, e2e fixture and spec — Codex worker after T1, T2
 - [ ] T3v independent check of T1–T3 — fresh worker, one round (risk items 5, 6)
 - [ ] T4 (S8) real run — after T3v
 - [ ] T5 (S9) publish and deploy — ask the user
@@ -68,3 +70,7 @@ Machine limits: each worker ≤ 3 GB and 300 % CPU for heavy commands (`systemd-
   parent in this tree; unrelated, left alone. Finding: the published rain table is not monotone in half-hour increments, so sorted
   blocks exceed it in some windows (largest: T 100, 1 h, +4.965 mm); listed in `flood/index.json` notes. 24 h totals are exact.
 - Web lint fails on HEAD at `web/src/app/MapCanvas.tsx:162`; out of scope, left alone.
+- T2 accepted with fixes (2026-12-03): parent rerun 26 focused tests pass; worker: 427 vitest, tsc, build, debris e2e, 32-case browser
+  matrix, placement error <= 0.201 m. Review findings, sent to T3: (a) seam: T1 was told to keep the manifest unchanged while T2 looks for
+  the flood files in it, so the panel would never show (conflicting parent specs) -> S3b; (b) index notes (Manning, storm, table excess)
+  are not shown; (c) the outlet depth called "máxima" comes from samples every 30 min.

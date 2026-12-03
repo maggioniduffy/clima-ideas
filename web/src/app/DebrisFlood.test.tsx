@@ -1,0 +1,54 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
+import { DebrisFlood } from "./DebrisFlood";
+import type { FloodResult } from "../flowsim/result";
+
+const result = {
+  verificationStatus: "verificación desde archivo",
+  metadata: { backend: "gpu" },
+  provenance: [
+    { label: "Terreno", source: "Fuente a", period: "Período a" },
+    { label: "Salida", source: "Fuente b", period: "Período b" },
+  ],
+  sources: { source: "fuente original", period: "período original" },
+  points: [{ id: "outlet", series: [] }],
+} as unknown as FloodResult;
+
+test("results preserve verification and provenance, and an empty outlet has no numeric depth", () => {
+  const { rerender } = render(<DebrisFlood state={{ status: "result", mode: "precomputed", result }} />);
+  expect(screen.getByText("Modelo verificado con casos de referencia; sin verificar para sitios reales")).toBeVisible();
+  expect(screen.getByText("verificación desde archivo")).toBeVisible();
+  expect(screen.getByText("Precalculada · GPU")).toBeVisible();
+  expect(screen.getByText("sin datos")).toBeVisible();
+  expect(screen.getByText("No se simula aguas abajo de la salida de la cuenca.")).toBeVisible();
+  for (const value of ["Fuente a", "Período a", "Fuente b", "Período b", "fuente original", "período original"]) {
+    expect(screen.getByText(value, { exact: false })).toBeVisible();
+  }
+  expect(screen.getByText(/Bajo 0,05 m: transparente/)).toBeVisible();
+  rerender(<DebrisFlood state={{ status: "result", mode: "live", result: { ...result, metadata: { ...result.metadata, backend: "cpu" } } }} />);
+  expect(screen.getByText("En vivo · CPU")).toBeVisible();
+});
+
+test("the published layer has an unavailable message and no simulate button", () => {
+  render(<DebrisFlood state={{ status: "unavailable" }} />);
+  expect(screen.getByText("La simulación no está disponible.")).toBeVisible();
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+test("live controls expose progress, cancel, retry, and failure", () => {
+  const run = vi.fn();
+  const cancel = vi.fn();
+  const { rerender } = render(<DebrisFlood state={{ status: "ready", run }} />);
+  fireEvent.click(screen.getByRole("button", { name: "Simular" }));
+  expect(run).toHaveBeenCalledOnce();
+  rerender(<DebrisFlood state={{ status: "running", progress: 0.25, backend: "gpu", cancel }} />);
+  expect(screen.getByRole("progressbar")).toHaveAttribute("value", "0.25");
+  expect(screen.getByText("Simulando en GPU…")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(cancel).toHaveBeenCalledOnce();
+  rerender(<DebrisFlood state={{ status: "cancelled", run }} />);
+  expect(screen.getByText("Simulación cancelada.")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Simular" })).toBeVisible();
+  rerender(<DebrisFlood state={{ status: "failed", run }} />);
+  expect(screen.getByText("No se pudo cargar o ejecutar la simulación.")).toBeVisible();
+});
