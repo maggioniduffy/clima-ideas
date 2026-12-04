@@ -2,7 +2,7 @@
 export const noEndDot = (t: string): string => t.trim().replace(/[.\s]+$/, "");
 
 export const es = {
-  appTitle: "Neuquén: lluvias extremas",
+  appTitle: "Neuquén Lluvias Extremas",
   tour: {
     button: "?",
     buttonLabel: "Abrir el recorrido",
