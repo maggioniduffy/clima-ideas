@@ -29,7 +29,9 @@
   background: transparent; color: var(--text); cursor: pointer; flex: none;
 }
 .menu-toggle[aria-expanded="true"] { background: var(--well); }
-.topbar-brand { font-weight: 600; white-space: nowrap; }
+.topbar-brand { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.topbar-wordmark { display: flex; flex-direction: column; align-items: flex-start; font-size: 16px; font-weight: 600; line-height: 1.1; }
+.topbar-wordmark-detail { font-size: 12px; font-weight: 400; }
 .topbar-divider { flex: none; width: 1px; height: 24px; background: var(--glass-line); }
 .topbar-active {
   min-width: 0; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box;
@@ -783,6 +785,8 @@ h4 .fc-sub { display: inline; }
   color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
 }
 @media (max-width: 800px) {
+  .topbar-brand img { width: 26px; height: 26px; }
+  .topbar-wordmark-detail { display: none; }
   .topbar-bar { gap: var(--space-2); }
   .menu-toggle { gap: var(--space-2); padding-inline: var(--space-2); }
   .topbar-active { display: block; max-width: 108px; padding-inline: var(--space-2); line-height: 32px; }

@@ -184,7 +184,7 @@ test("the card column holds the inspector; the map and the timeline are its sibl
 test("the menu bar shows the wordmark and the theme button; the h1 is the page title until a layer is selected", () => {
   render(<Shell />);
   const bar = screen.getByTestId("topbar");
-  expect(bar).toHaveTextContent("Clima Ideas");
+  expect(bar).toHaveTextContent("Neuquén Lluvias Extremas");
   expect(bar).not.toContainElement(screen.getByRole("heading", { level: 1 }));
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(es.appTitle);
 });

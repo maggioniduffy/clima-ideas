@@ -13,8 +13,11 @@ interface Props {
   tourMenuOpen?: boolean;
 }
 
+const SYMBOL_URL = `${import.meta.env.BASE_URL}brand/symbol.svg`;
+/** Empty alt text: the wordmark next to the symbol already says the name. */
+const DECORATIVE = "";
 /** Product name; a brand, not translated copy. */
-const WORDMARK = "Clima Ideas";
+const WORDMARK = { name: "Neuquén", detail: "Lluvias Extremas" };
 
 /**
  * Floating menu (top-left, glass): menu button with the wordmark, the selected layer's pill and the theme button.
@@ -62,7 +65,13 @@ export function TopBar({ activeName = null, children, onOpenTour, touring, tourM
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
             <path d="M3 5h12M3 9h12M3 13h12" />
           </svg>
-          <span className="topbar-brand" data-testid="topbar-brand">{WORDMARK}</span>
+          <span className="topbar-brand" data-testid="topbar-brand">
+            <img src={SYMBOL_URL} alt={DECORATIVE} width="34" height="34" />
+            <span className="topbar-wordmark">
+              <span>{WORDMARK.name}</span>{" "}
+              <span className="topbar-wordmark-detail">{WORDMARK.detail}</span>
+            </span>
+          </span>
         </button>
         <span className="topbar-divider" aria-hidden="true" />
         {activeName && (
