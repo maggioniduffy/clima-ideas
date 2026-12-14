@@ -17,6 +17,8 @@ DATA_URL = f"{SNIH_URL}/MuestraDatos.aspx/LeerDatosHistoricos"
 QMD_CODE = 101  # "Caudal Medio Diario" (m3/s)
 LOCAL_UTC_OFFSET = timedelta(hours=-3)  # FechaHora is local midnight, UTC-3
 WINDOW_YEARS = 10
+SNIH_ATTEMPTS = 3
+SNIH_RETRY_PAUSE = 1.0
 MIN_VALID_DAYS = 330  # complete hydrological year (assumption S5, not from SNIH)
 REGULATED_NOTE = "regulada aguas arriba (Alicurá, 1984); natural solo antes — sin verificar"
 
@@ -83,11 +85,24 @@ def year_windows(start_year: int, end: date, years: int = WINDOW_YEARS) -> list[
 
 
 def fetch_stations(client: httpx.Client) -> list[dict]:
-    response = client.post(
-        STATIONS_URL, content=b"", headers={"Content-Type": "application/json; charset=utf-8"}
-    )
-    response.raise_for_status()
-    return response.json()["d"]
+    last: Exception | None = None
+    for attempt in range(SNIH_ATTEMPTS):
+        if attempt:
+            time.sleep(SNIH_RETRY_PAUSE)
+        try:
+            response = client.post(
+                STATIONS_URL,
+                content=b"",
+                headers={"Content-Type": "application/json; charset=utf-8"},
+            )
+            response.raise_for_status()
+            stations = response.json()["d"]
+            if not isinstance(stations, list):
+                raise TypeError("expected a list in response field 'd'")
+            return stations
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+            last = exc
+    raise RuntimeError(f"SNIH station list failed after {SNIH_ATTEMPTS} attempts: {last}") from last
 
 
 def fetch_window(
@@ -95,8 +110,8 @@ def fetch_window(
     station: int,
     start: date,
     stop: date,
-    retries: int = 3,
-    sleep: float = 1.0,
+    retries: int = SNIH_ATTEMPTS,
+    sleep: float = SNIH_RETRY_PAUSE,
 ) -> list[dict]:
     """POST one window; retry on failure, then raise naming the window."""
     body = {
@@ -115,6 +130,8 @@ def fetch_window(
             response = client.post(DATA_URL, json=body)
             response.raise_for_status()
             d = response.json()["d"]
+            if d is None:
+                raise ValueError("null response field 'd'")
         except (httpx.HTTPError, ValueError, KeyError) as exc:
             last = exc
             continue

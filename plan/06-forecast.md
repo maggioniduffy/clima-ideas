@@ -163,6 +163,7 @@ lo que ya se observó.
   (ingesta, emisión y, los lunes, puntuación), con commit sin force a la rama `data/forecast-registry`. El
   entrenamiento es una foto congelada de SNIH (`training/flow`) cuyo hash va en la versión del modelo. Los
   programados solo corren desde `main`.
+- Si falla la actualización de caudal observado, se usa el caudal guardado si existe y se sigue puntuando con ERA5T.
 - F6.3 (2026-11-22): `ops ingest --sources gefs_regions,era5t_regions` (GEFS 0,25° operativo, 5 miembros, medias
   regionales de F5.3; ERA5T regional para puntuar) y `forecast emit-riskday` con la logística congelada
   (`backend/models/riskday-logistic-v1.json`, ajuste 2000–2014, reproduce el BSS de F5.8 con diferencia 0) más su

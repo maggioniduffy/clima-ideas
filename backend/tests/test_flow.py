@@ -133,6 +133,64 @@ def _client(handler):
     return httpx.Client(transport=httpx.MockTransport(handler))
 
 
+def test_fetch_stations_retries_null_and_keeps_request_body(monkeypatch):
+    requests = []
+    pauses = []
+    stations = [{"Codigo": 12004}]
+
+    def handler(request):
+        requests.append(request)
+        return httpx.Response(200, json={"d": None if len(requests) == 1 else stations})
+
+    monkeypatch.setattr(flow.time, "sleep", pauses.append)
+    with _client(handler) as client:
+        assert flow.fetch_stations(client) == stations
+    assert pauses == [1.0]
+    assert len(requests) == 2
+    for request in requests:
+        assert request.method == "POST"
+        assert str(request.url) == flow.STATIONS_URL
+        assert request.content == b""
+        assert request.headers["Content-Type"] == "application/json; charset=utf-8"
+
+
+@pytest.mark.parametrize(
+    ("status", "content", "cause"),
+    [
+        (200, '{"d": null}', "expected a list"),
+        (200, '{"d": {}}', "expected a list"),
+        (200, "{}", "'d'"),
+        (200, "invalid JSON", "Expecting value"),
+        (503, "", "503"),
+    ],
+)
+def test_fetch_stations_reports_last_failure(monkeypatch, status, content, cause):
+    calls = []
+    pauses = []
+
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(status, text=content)
+
+    monkeypatch.setattr(flow.time, "sleep", pauses.append)
+    with _client(handler) as client, pytest.raises(RuntimeError, match="SNIH station list") as exc:
+        flow.fetch_stations(client)
+    assert "failed after 3 attempts" in str(exc.value)
+    assert cause in str(exc.value.__cause__)
+    assert str(exc.value.__cause__) in str(exc.value)
+    assert len(calls) == 3
+    assert pauses == [1.0, 1.0]
+
+
+def test_fetch_flow_writes_no_raw_files_when_station_list_fails(tmp_path, monkeypatch):
+    client = _client(lambda request: httpx.Response(200, json={"d": None}))
+    monkeypatch.setattr(flow.httpx, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(flow.time, "sleep", lambda _: None)
+    with pytest.raises(RuntimeError, match="SNIH station list"):
+        flow.fetch_flow(tmp_path, stations=[12004], sleep=0)
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_fetch_window_ok_and_request_body():
     seen = {}
 
@@ -178,6 +236,13 @@ def test_fetch_window_retries_then_succeeds():
     with _client(handler) as client:
         assert flow.fetch_window(client, 1, date(2020, 1, 1), date(2020, 1, 2), sleep=0) == []
     assert calls["n"] == 3
+
+
+def test_fetch_window_retries_null_then_succeeds():
+    responses = iter([None, {"RespuestaOK": "True", "Mediciones": [med(JUL1, 1.0)]}])
+    with _client(lambda request: httpx.Response(200, json={"d": next(responses)})) as client:
+        rows = flow.fetch_window(client, 12004, date(2023, 7, 1), date(2023, 7, 5), sleep=0)
+    assert rows == [med(JUL1, 1.0)]
 
 
 def test_parse_stations_negates_coords_and_area_sentinel():
