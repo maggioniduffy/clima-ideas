@@ -10,6 +10,7 @@
 # 2c. Build the `forecast-outlook` viewer layer and publish only it to R2 (merge into the live layers.json;
 #     skipped without R2 secrets).
 # 3. Mondays (and manual runs): refresh observed flow from SNIH and `forecast score` the registry.
+#    If the refresh fails, scoring uses any stored observed flow and still scores against ERA5T.
 # Everything is committed (never force-pushed) to the branch `data/forecast-registry`, so the git history
 # is a second, external proof that no frozen prediction was edited. Scheduled runs only fire from the
 # default branch; on other branches use "Run workflow" (workflow_dispatch).
@@ -119,10 +120,26 @@ jobs:
             echo "not Monday: skip scoring"; exit 0
           fi
           args=""; for s in $STATIONS; do args="$args --station $s"; done
-          uv run clima-nqn flow fetch --raw "$RUNNER_TEMP/obs-raw" $args
-          uv run clima-nqn flow ingest --raw "$RUNNER_TEMP/obs-raw" --out "$STORE/observed/flow" \
-            --report "$STORE/observed/flow-report.md"
-          uv run clima-nqn forecast score --flow-dir "$STORE/observed/flow" \
+          flow_dir="$STORE/observed/flow"
+          refresh_dir=$(mktemp -d "$RUNNER_TEMP/obs-flow.XXXXXX")
+          # Ingest writes station files sequentially, so keep partial output outside the store.
+          if uv run clima-nqn flow fetch --raw "$refresh_dir/raw" $args &&
+             uv run clima-nqn flow ingest --raw "$refresh_dir/raw" --out "$refresh_dir/flow" \
+               --report "$refresh_dir/flow-report.md" &&
+             compgen -G "$refresh_dir/flow/*.parquet" > /dev/null; then
+            mkdir -p "$flow_dir"
+            mv "$refresh_dir"/flow/* "$flow_dir/"
+            mv "$refresh_dir/flow-report.md" "$STORE/observed/flow-report.md"
+          elif [ -d "$flow_dir" ]; then
+            echo "::warning::Observed flow refresh failed. Scoring uses the observed flow already stored."
+          else
+            echo "::warning::Observed flow refresh failed. No observed flow is stored, so scoring continues with ERA5T."
+          fi
+          flow_args=()
+          if [ -d "$flow_dir" ]; then
+            flow_args=(--flow-dir "$flow_dir")
+          fi
+          uv run clima-nqn forecast score "${flow_args[@]}" \
             --era5t-regions "$STORE/operational/era5t_regions" \
             --registry "$STORE/registry/predictions.jsonl" --out "$STORE/scores/latest"
 
