@@ -78,6 +78,17 @@ Outfit (Google Fonts, 300/400/500/600) para todo el texto de la interfaz; token 
 - La tarjeta de convección muestra el gráfico IDF, su clave de incertidumbre, la etiqueta "IDF solo con IMERG, sin corrección de sesgo" y la extrapolación †. El desplegable "Fuentes y notas" reúne fuente, período, celda, sensibilidad, sesgo y notas del temporal. El replay del temporal vive en la línea de tiempo y sigue el mismo cursor que los cuadros de lluvia del mapa.
 - Leyendas del mapa en un solo contenedor abajo a la izquierda (`.map-legends`, pila vertical desplazable por encima de los controles), con fuentes de los datos en cada leyenda y atribución del mapa visible. El selector de vista usa un control segmentado; los relojes (`.map-clocks`) quedan arriba a la derecha durante una reproducción.
 
+## Historia del evento
+
+Con un río atmosférico elegido, el botón «Ver historia del evento» abre la tarjeta de detalle. La historia acompaña al
+evento seleccionado y presenta cuatro pasos en orden: aire (horarios, duración e IVT máximo), lluvia (acumulado medio de
+ERA5 para el área de detección durante todo el evento), río (caudal y otras tormentas que comparten la ventana de
+respuesta o cuyo período de respuesta incluye el caudal máximo de alguna estación) y
+pronóstico retrospectivo (modelo, anticipación, rango y observado de ERA5 para un día en la caja de verificación).
+Cada paso muestra sus fuentes y períodos y tiene su propio estado de carga. El inspector conserva sus datos y su gráfico
+de caudal. La historia y ENSO comparten la tarjeta de detalle. El recorrido guiado oculta la historia y la restaura al
+cerrarse. La tarjeta se apila con el inspector en pantallas angostas y usa los mismos controles y tokens en ambos temas.
+
 ## Mapa base y cámara
 
 - Mapa base ráster con datos de OpenStreetMap dibujado por deck.gl (`TileLayer` + `BitmapLayer`) como capa inferior: CARTO `light_all` en claro y `dark_all` en oscuro (`https://{a-d}.basemaps.cartocdn.com/{style}/{z}/{x}/{y}@2x.png`). Atribución siempre visible en la tarjeta del mapa: "© OpenStreetMap contributors © CARTO". Los términos de CARTO para este uso están sin verificar. Las capas de referencia y de datos van encima.

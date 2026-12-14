@@ -1,4 +1,5 @@
 import { Disclosure } from "./Disclosure";
+import type { Ref } from "react";
 import type { ArEvent, ArResponses, FloodStationFeature, LayerManifest, PointFeature } from "../api/client";
 import { es } from "../i18n/es";
 import { formatUtc } from "../layers/arEvents";
@@ -14,11 +15,13 @@ interface Props {
   onSelectPoint: (id: string) => void;
   expanded?: boolean;
   onToggleExpanded?: () => void;
+  story?: { open: boolean; onOpen: () => void };
+  storyButtonRef?: Ref<HTMLButtonElement>;
   /** Selected AR event and the IVT cell under the cursor (kind "events" layers). */
   event?: { selected: ArEvent | null; loadingFrames: boolean; reading: CellReading | null; responses?: ArResponses | null };
 }
 
-export function Inspector({ layer, features, selectedPointId, onSelectPoint, event, expanded = false, onToggleExpanded }: Props) {
+export function Inspector({ layer, features, selectedPointId, onSelectPoint, event, story, storyButtonRef, expanded = false, onToggleExpanded }: Props) {
   const point = features.find((f) => f.id === selectedPointId) ?? null;
   const isFlood = layer?.id === FLOOD_LAYER_ID;
   return (
@@ -47,6 +50,18 @@ export function Inspector({ layer, features, selectedPointId, onSelectPoint, eve
       {layer && (
         <div className="inspector-body">
           {layer.kind === "events" && <EventDetails {...(event ?? { selected: null, loadingFrames: false, reading: null })} />}
+          {layer.kind === "events" && event?.selected && story && (
+            <button
+              type="button"
+              className="event-story-open"
+              ref={storyButtonRef}
+              aria-expanded={story.open}
+              aria-controls={story.open ? "event-story" : undefined}
+              onClick={story.onOpen}
+            >
+              {es.eventStory.open}
+            </button>
+          )}
           {features.length > 0 && (
             <>
               <h3>{es.inspector.points}</h3>

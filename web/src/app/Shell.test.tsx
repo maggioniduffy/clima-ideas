@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { vi } from "vitest";
 import { es } from "../i18n/es";
@@ -363,6 +363,70 @@ test("two resize separators exist and keyboard resizing updates the grid variabl
   expect(JSON.parse(localStorage.getItem("panel-sizes")!).panels).toBe(456);
   fireEvent.doubleClick(panels);
   expect(panels).toHaveAttribute("aria-valuenow", "440");
+});
+
+test("event selection, ENSO, the tour and the AR layer control the story independently of hindcast", async () => {
+  const fixture = (path: string) => JSON.parse(readFileSync(`e2e/fixtures/processed/${path}`, "utf8"));
+  const layers = [fixture("ar-events/manifest.json"), fixture("hindcast-verification/manifest.json")];
+  const fetcher = vi.fn(async (url: string) => ({
+    ok: true,
+    status: 200,
+    arrayBuffer: async () => {
+      const id = url.match(/\/frames\/([^/]+)$/)?.[1];
+      const file = id ? `frames/${id}.bin` : "frames/footprints.bin";
+      return Uint8Array.from(readFileSync(`e2e/fixtures/processed/ar-events/${file}`)).buffer;
+    },
+    json: async () => {
+      if (url.endsWith(".geojson")) return province;
+      const [, layer, file] = url.match(/\/layers\/([^/]+)\/data\?file=(.+)$/) ?? [];
+      return layer && file ? fixture(`${layer}/${decodeURIComponent(file)}`) : layers;
+    },
+  }));
+  vi.stubGlobal("fetch", fetcher);
+  render(<Shell />);
+  const open = () => screen.getByRole("button", { name: "Ver historia del evento" });
+  const story = () => screen.queryByTestId("event-story");
+
+  fireEvent.click(await layerToggle("ar-events"));
+  fireEvent.click(screen.getByTestId("menu-toggle"));
+  expect(screen.queryByRole("button", { name: "Ver historia del evento" })).not.toBeInTheDocument();
+  expect(story()).not.toBeInTheDocument();
+  fireEvent.click(await screen.findByTestId("year-expand-2000"));
+  fireEvent.click(screen.getByTestId("month-expand-2000-03"));
+  fireEvent.click(screen.getByTestId("event-AR-2000-001"));
+  expect(fetcher.mock.calls.some(([url]) => url.endsWith("cases.json"))).toBe(false);
+  fireEvent.click(open());
+  expect(story()).toHaveTextContent("Historia del evento · AR-2000-001");
+  expect(screen.getByTestId("inspector-event")).toBeInTheDocument();
+  await waitFor(() => expect(fetcher.mock.calls.filter(([url]) => url.endsWith("cases.json"))).toHaveLength(1));
+  expect(fetcher.mock.calls.some(([url]) => url.endsWith("skill.json"))).toBe(false);
+
+  fireEvent.click(screen.getByTestId("month-expand-2000-07"));
+  fireEvent.click(screen.getByTestId("event-AR-2000-002"));
+  expect(story()).toHaveTextContent("Historia del evento · AR-2000-002");
+  const inspector = within(screen.getByTestId("inspector"));
+  expect(await inspector.findByTestId("ar-response")).toBeInTheDocument();
+  expect(screen.getByTestId("story-ar-response")).toBeInTheDocument();
+  fireEvent.click(screen.getByTestId("tour-toggle"));
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+  expect(story()).not.toBeInTheDocument();
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(story()).toHaveTextContent("Historia del evento · AR-2000-002");
+
+  fireEvent.click(screen.getByTestId("enso-open"));
+  expect(story()).not.toBeInTheDocument();
+  expect(await screen.findByTestId("enso-panel")).toBeInTheDocument();
+  fireEvent.click(open());
+  expect(story()).toBeInTheDocument();
+  expect(screen.queryByTestId("enso-panel")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Cerrar historia" }));
+  expect(story()).not.toBeInTheDocument();
+  fireEvent.click(open());
+  fireEvent.click(await layerToggle("ar-events"));
+  expect(story()).not.toBeInTheDocument();
+  fireEvent.click(screen.getByTestId("layer-toggle-ar-events"));
+  expect(story()).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Ver historia del evento" })).not.toBeInTheDocument();
 });
 
 test("Home collapses a panel (hidden, handle stays at 0), Enter restores it, and the state persists", () => {

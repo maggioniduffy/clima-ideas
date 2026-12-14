@@ -38,7 +38,7 @@ const REGION_ORDER = ["cordillera_norte", "cordillera_sur", "confluencia"] as co
 
 export { OFFICIAL_LINKS };
 
-function ForecastChart({ ev, leads, lead, w, members }: { ev: HindcastEvent; leads: number[]; lead: number; w: number; members: number }) {
+export function ForecastChart({ ev, leads, lead, w, members }: { ev: HindcastEvent; leads: number[]; lead: number; w: number; members: number }) {
   const H = chartHeight(w);
   const dom = forecastDomain(ev);
   const s = makeScales(leads, dom, w, H, M);
