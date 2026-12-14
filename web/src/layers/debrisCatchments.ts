@@ -1,5 +1,5 @@
 import type { Layer } from "@deck.gl/core";
-import { GeoJsonLayer, ScatterplotLayer } from "@deck.gl/layers";
+import { DrapedCatchmentLayer, DrapedOutletLayer } from "./drapedLayers";
 import type { Theme } from "../theme/themeStore";
 import { tokens } from "../theme/tokens";
 import type { Rgba } from "./arEvents";
@@ -225,9 +225,9 @@ export function buildDebrisLayers({ data, peaks, cnId, t, domain, selectedId, th
   const casing = rgba(tk.casing);
   const triggers = { getFillColor: [cnId, t, domain, theme, planar.size], getLineColor: [selectedId, theme], getLineWidth: [selectedId] };
   return [
-    new GeoJsonLayer<CatchmentProps>({
+    new DrapedCatchmentLayer({
       id: `polygons-${DEBRIS_LAYER_ID}`,
-      data: data as never,
+      catchments: data,
       pickable: true,
       filled: true,
       stroked: true,
@@ -241,11 +241,10 @@ export function buildDebrisLayers({ data, peaks, cnId, t, domain, selectedId, th
         if (object) onPick((object as unknown as CatchmentFeature).properties.id);
       },
     }),
-    new ScatterplotLayer<CatchmentFeature>({
+    new DrapedOutletLayer({
       id: `outlets-${DEBRIS_LAYER_ID}`,
       data: data.features,
       pickable: true,
-      getPosition: (f) => [f.properties.outlet_lon, f.properties.outlet_lat],
       radiusUnits: "pixels",
       getRadius: (f) => (f.properties.id === selectedId ? 7 : 4),
       radiusMinPixels: 3,

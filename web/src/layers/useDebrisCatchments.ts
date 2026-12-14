@@ -91,7 +91,7 @@ export function useDebrisCatchments(layer: LayerManifest | undefined, active: bo
     setSelectedId(id);
     const f = geo?.features.find((x) => x.properties.id === id);
     const bounds = f && catchmentBounds(f);
-    if (bounds) setFocus({ bounds, ifNeeded });
+    if (bounds) setFocus({ bounds, ifNeeded, drape: true });
   };
 
   const setShowPlanar = (on: boolean) => {
@@ -99,11 +99,15 @@ export function useDebrisCatchments(layer: LayerManifest | undefined, active: bo
     if (!on && selected?.planar_flow) setSelectedId(null); // a hidden catchment cannot stay selected
   };
 
+  const mapData = useMemo<CatchmentCollection | null>(
+    () => active && geo ? { type: "FeatureCollection", features: visibleFeatures(geo.features, showPlanar) } : null,
+    [active, geo, showPlanar],
+  );
   const deckLayers = useMemo<Layer[]>(
     () =>
-      active && geo && peaks && cnId
+      mapData && peaks && cnId
         ? buildDebrisLayers({
-            data: { type: "FeatureCollection", features: visibleFeatures(geo.features, showPlanar) },
+            data: mapData,
             peaks,
             cnId,
             t: tNow,
@@ -114,7 +118,7 @@ export function useDebrisCatchments(layer: LayerManifest | undefined, active: bo
           })
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `choose` only reads `geo`
-    [active, geo, peaks, cnId, tNow, domain, selectedId, theme, showPlanar],
+    [mapData, peaks, cnId, tNow, domain, selectedId, theme],
   );
 
   return {

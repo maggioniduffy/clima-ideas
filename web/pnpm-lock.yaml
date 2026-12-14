@@ -23,6 +23,9 @@ importers:
       '@maggioniduffy/flowsim':
         specifier: 0.1.0
         version: 0.1.0
+      '@math.gl/polygon':
+        specifier: 4.1.0
+        version: 4.1.0
       proj4:
         specifier: 2.23.0
         version: 2.23.0(geotiff@3.0.5)
