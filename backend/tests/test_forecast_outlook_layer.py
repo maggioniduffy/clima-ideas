@@ -601,6 +601,35 @@ def write_fixture(tmp_path: Path, dest: Path) -> Path:
 EXTRA_KEYS = ("seasonal", "highflow")
 
 
+def assert_same_json(fixed, built, path="outlook.json"):
+    """Exact comparison, except that floats may differ by the last-digit rounding of each CPU."""
+    stale = f"{path} is stale: rerun with FORECAST_OUTLOOK_WRITE_FIXTURE=1"
+    assert type(fixed) is type(built), stale
+    if isinstance(fixed, dict):
+        assert fixed.keys() == built.keys(), stale
+        for key in fixed:
+            assert_same_json(fixed[key], built[key], f"{path}/{key}")
+    elif isinstance(fixed, list):
+        assert len(fixed) == len(built), stale
+        for i, (a, b) in enumerate(zip(fixed, built, strict=True)):
+            assert_same_json(a, b, f"{path}/{i}")
+    elif isinstance(fixed, float):
+        assert built == pytest.approx(fixed, rel=1e-12, abs=1e-12), stale
+    else:
+        assert fixed == built, stale
+
+
+@pytest.mark.parametrize(
+    "built",
+    [{"p": [0.1 + 1e-9, 1, "a"]}, {"p": [0.1, 2, "a"]}, {"p": [0.1, 1, "b"]}, {"p": [0.1, 1]}, {"q": [0.1, 1, "a"]}],
+)
+def test_fixture_comparison_still_detects_changes(built):
+    fixed = {"p": [0.1, 1, "a"]}
+    assert_same_json(fixed, {"p": [0.1 + 2.8e-17, 1, "a"]})
+    with pytest.raises(AssertionError, match="is stale"):
+        assert_same_json(fixed, built)
+
+
 def test_fixture_matches_builder(tmp_path):
     # The e2e fixture also carries small hand-made `seasonal` and `highflow` blocks (EXTRA_KEYS) for the
     # viewer tests; the builder part is compared without them, and a rewrite keeps them.
@@ -625,9 +654,7 @@ def test_fixture_matches_builder(tmp_path):
     )
     fixed = json.loads((FIXTURE / "outlook.json").read_text(encoding="utf-8"))
     built = json.loads((out / "outlook.json").read_text(encoding="utf-8"))
-    assert {k: v for k, v in fixed.items() if k not in EXTRA_KEYS} == built, (
-        "outlook.json is stale: rerun with FORECAST_OUTLOOK_WRITE_FIXTURE=1"
-    )
+    assert_same_json({k: v for k, v in fixed.items() if k not in EXTRA_KEYS}, built)
     o = json.loads((FIXTURE / "outlook.json").read_text(encoding="utf-8"))
     assert any(c["above_cap"] for _, c in cells(o))
     assert any(c["history"]["n"] > 0 for _, c in cells(o))
