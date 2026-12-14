@@ -422,6 +422,7 @@ export function Shell() {
           markers={conv.markers}
           focus={debris.focus}
           insets={mapInsets}
+          reliefData={reliefVisible(background) ? reliefData : null}
           reliefTiles={tiledRelief ? {
             layerId: tiledRelief.id,
             enabled: reliefVisible(background) && !ar.drapeColors,

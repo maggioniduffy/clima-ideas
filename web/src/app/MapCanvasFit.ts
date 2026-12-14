@@ -12,6 +12,7 @@ export type Bounds = [number, number, number, number];
 export interface FocusRequest {
   bounds: Bounds;
   ifNeeded?: boolean;
+  drape?: boolean;
 }
 
 export const FIT_PADDING_PX = 48;
@@ -29,15 +30,50 @@ export interface Size {
 /** Padding that never exceeds what the viewport can spare (deck throws when padding eats the whole viewport). */
 const paddingFor = (size: Size, padding: number) => Math.max(0, Math.min(padding, Math.floor(Math.min(size.width, size.height) / 2) - 1));
 
-function cornersFit(view: MapViewState, bounds: Bounds, size: Size, insets: Insets, pad: number): boolean {
+function cornersFit(view: MapViewState, bounds: Bounds, size: Size, insets: Insets, pad: number, height = 0): boolean {
   const free = freeSize(size, insets);
   const top = Math.max(0, insets.top ?? 0);
   const vp = new WebMercatorViewport({ ...toCanvasViewState(view, insets), ...size });
   const [west, south, east, north] = bounds;
   return [[west, south], [west, north], [east, south], [east, north]].every((corner) => {
-    const [x, y] = vp.project(corner);
+    const [x, y, z] = vp.project(height ? [...corner, height] : corner);
+    if (height && !(z >= -1 && z <= 1)) return false;
     return x >= pad && x <= free.width - pad && y >= top + pad && y <= top + free.height - pad;
   });
+}
+
+function fitRaised(view: MapViewState, bounds: Bounds, size: Size, insets: Insets, pad: number, height: number) {
+  const [west, south, east, north] = bounds;
+  const center = [(west + east) / 2, (south + north) / 2];
+  const free = freeSize(size, insets);
+  const pixel = [free.width / 2, Math.max(0, insets.top ?? 0) + free.height / 2];
+  function centered(zoom: number): MapViewState {
+    let target = { ...view, longitude: center[0]!, latitude: center[1]!, zoom };
+    // The vertical meter scale changes slightly as the camera latitude moves.
+    for (let i = 0; i < 3; i++) {
+      const vp = new WebMercatorViewport({ ...toCanvasViewState(target, insets), ...size });
+      const [x, y] = vp.projectFlat(center);
+      const [px, py] = vp.projectFlat(vp.unproject(pixel, { targetZ: height }));
+      const [cx, cy] = vp.projectFlat([target.longitude, target.latitude]);
+      const [longitude, latitude] = vp.unprojectFlat([cx + x - px, cy + y - py]);
+      target = { ...target, longitude, latitude };
+    }
+    return target;
+  }
+  const top = centered(view.zoom);
+  if (cornersFit(top, bounds, size, insets, pad, height)) return top;
+  let low = view.zoom - 12;
+  let high = view.zoom;
+  let best = centered(low);
+  for (let i = 0; i < 24; i++) {
+    const zoom = (low + high) / 2;
+    const candidate = centered(zoom);
+    if (cornersFit(candidate, bounds, size, insets, pad, height)) {
+      low = zoom;
+      best = candidate;
+    } else high = zoom;
+  }
+  return best;
 }
 
 /** View state that frames `bounds` (pitch and bearing are kept); null while the viewport has no size. */
@@ -45,7 +81,8 @@ export function fitView(
   view: MapViewState,
   bounds: Bounds,
   size: Size,
-  { padding = FIT_PADDING_PX, maxZoom = FIT_MAX_ZOOM, insets = {} }: { padding?: number; maxZoom?: number; insets?: Insets } = {},
+  { padding = FIT_PADDING_PX, maxZoom = FIT_MAX_ZOOM, insets = {}, height = 0 }:
+  { padding?: number; maxZoom?: number; insets?: Insets; height?: number } = {},
 ): MapViewState | null {
   if (size.width < 1 || size.height < 1 || bounds.some((n) => !Number.isFinite(n))) return null;
   const free = freeSize(size, insets);
@@ -59,6 +96,7 @@ export function fitView(
     { padding: pad, maxZoom },
   );
   const centered = { ...view, longitude, latitude, zoom };
+  if (height) return fitRaised(centered, bounds, size, insets, pad, height);
   const canvas = new WebMercatorViewport({ ...toCanvasViewState(centered, insets), ...size });
   const matrix = canvas.pixelProjectionMatrix;
   const top = Math.max(0, insets.top ?? 0);
@@ -84,16 +122,16 @@ export function fitView(
 }
 
 /** True when the box lies inside the padded canvas viewport and is not far smaller than the view calls for. */
-export function isComfortablyInView(view: MapViewState, bounds: Bounds, size: Size, fittedZoom: number, insets: Insets = {}): boolean {
+export function isComfortablyInView(view: MapViewState, bounds: Bounds, size: Size, fittedZoom: number, insets: Insets = {}, height = 0): boolean {
   const pad = paddingFor(freeSize(size, insets), FIT_PADDING_PX);
-  return fittedZoom - view.zoom <= TOO_SMALL_ZOOM_DELTA && cornersFit(view, bounds, size, insets, pad);
+  return fittedZoom - view.zoom <= TOO_SMALL_ZOOM_DELTA && cornersFit(view, bounds, size, insets, pad, height);
 }
 
 /** Target view for a request, or null when nothing should move. */
-export function resolveFocus(view: MapViewState, req: FocusRequest, size: Size, insets: Insets = {}): MapViewState | null {
-  const target = fitView(view, req.bounds, size, { insets });
+export function resolveFocus(view: MapViewState, req: FocusRequest, size: Size, insets: Insets = {}, height = 0): MapViewState | null {
+  const target = fitView(view, req.bounds, size, { insets, height });
   if (!target) return null;
-  if (req.ifNeeded && isComfortablyInView(view, req.bounds, size, target.zoom, insets)) return null;
+  if (req.ifNeeded && isComfortablyInView(view, req.bounds, size, target.zoom, insets, height)) return null;
   // A constrained intermediate frame differs from deck.gl's interpolation and would otherwise cancel the flight.
   return { ...target, transitionInterruption: TRANSITION_EVENTS.IGNORE };
 }

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } f
 import { fetchLayerBinary, fetchLayerData } from "../api/client";
 import type { Theme } from "../theme/themeStore";
 import { buildReliefLayer, reliefColors, type ReliefData } from "./reliefLayer";
+import { prepareReliefTileGrid } from "./reliefSurface";
 import {
   decodeReliefTile, parseReliefTileIndex, RELIEF_TILE_INDEX, selectReliefTileLevels,
   type ReliefTileSelection, type ReliefTileView,
@@ -22,13 +23,14 @@ type Index = NonNullable<ReturnType<typeof parseReliefTileIndex>>;
 type Plan = ReliefTileSelection & { key: string };
 type TileLayer = ReturnType<typeof buildReliefLayer>;
 type CachedTile = { raw: ReliefData; relief: ReliefData; colors: Record<Theme, Uint8Array> };
+type DrawnTiles = { layers: TileLayer[]; data: ReliefData[] };
 type Drawn = {
   requests: TileRequests;
   key: string;
   theme: Theme;
   opacity: number;
   pieces: Map<string, { data: CachedTile; layer: TileLayer }>;
-  layers: TileLayer[];
+  result: DrawnTiles;
 };
 
 function prepareTile(raw: ReliefData, rivers: readonly River[] | null): CachedTile {
@@ -39,6 +41,8 @@ function prepareTile(raw: ReliefData, rivers: readonly River[] | null): CachedTi
 class TileRequests {
   private readonly cache = new Map<string, CachedTile>();
   private readonly pending = new Map<string, AbortController>();
+  private readonly preparations = new Map<string, () => void>();
+  private preparationFrame: number | undefined;
   private readonly failed = new Set<string>();
   private readonly listeners = new Set<() => void>();
   private snapshot: ReadonlyMap<string, CachedTile> = new Map();
@@ -75,6 +79,11 @@ class TileRequests {
       if (needed.has(file)) continue;
       controller.abort();
       this.pending.delete(file);
+      this.preparations.delete(file);
+    }
+    if (!this.preparations.size && this.preparationFrame !== undefined) {
+      window.cancelAnimationFrame(this.preparationFrame);
+      this.preparationFrame = undefined;
     }
     for (const file of this.failed) if (!needed.has(file)) this.failed.delete(file);
     for (const file of this.pinned) {
@@ -85,39 +94,69 @@ class TileRequests {
     }
   }
 
-  fetch(index: Index, plan: Plan) {
+  fetch(index: Index, plan: Plan, prepareDrape: boolean) {
     if (!this.layerId || this.requestedKey !== plan.key) return;
     for (const piece of plan.pieces) {
       const { file } = piece;
       if (this.cache.has(file) || this.pending.has(file) || this.failed.has(file)) continue;
       const controller = new AbortController();
       this.pending.set(file, controller);
+      const fail = () => {
+        if (controller.signal.aborted) return;
+        this.pending.delete(file);
+        this.failed.add(file);
+      };
       fetchLayerBinary(this.layerId, file, controller.signal)
         .then((buffer) => {
           if (controller.signal.aborted) return;
-          const raw = decodeReliefTile(buffer, index.origin, plan.level, piece);
-          this.cache.set(file, prepareTile(raw, this.rivers));
-          this.pending.delete(file);
-          // Both live sets together are smaller than the cache, even at the wide viewport budget.
-          if (this.cache.size > CACHE_LIMIT) {
-            for (const oldest of this.cache.keys()) {
-              if (this.pinned.has(oldest)) continue;
-              this.cache.delete(oldest);
-              break;
+          const prepare = () => {
+            try {
+              const raw = decodeReliefTile(buffer, index.origin, plan.level, piece);
+              if (prepareDrape) prepareReliefTileGrid(raw);
+              this.cache.set(file, prepareTile(raw, this.rivers));
+            } catch {
+              fail();
+              return;
             }
+            this.pending.delete(file);
+            // Both live sets together are smaller than the cache, even at the wide viewport budget.
+            if (this.cache.size > CACHE_LIMIT) {
+              for (const oldest of this.cache.keys()) {
+                if (this.pinned.has(oldest)) continue;
+                this.cache.delete(oldest);
+                break;
+              }
+            }
+            this.publish();
+          };
+          if (prepareDrape) {
+            this.preparations.set(file, prepare);
+            this.schedulePreparation();
+          } else {
+            prepare();
           }
-          this.publish();
         })
-        .catch(() => {
-          if (controller.signal.aborted) return;
-          this.pending.delete(file);
-          this.failed.add(file);
-        });
+        .catch(fail);
     }
   }
 
   stop() {
     this.updateLive(undefined, undefined);
+  }
+
+  private schedulePreparation() {
+    if (!this.preparations.size || this.preparationFrame !== undefined) return;
+    // Spread completed downloads across frames. Publish from the same cache as the rendered dots.
+    this.preparationFrame = window.requestAnimationFrame(() => {
+      this.preparationFrame = undefined;
+      const next = this.preparations.entries().next();
+      if (!next.done) {
+        const [file, prepare] = next.value;
+        this.preparations.delete(file);
+        prepare();
+      }
+      this.schedulePreparation();
+    });
   }
 
   private publish() {
@@ -126,7 +165,7 @@ class TileRequests {
   }
 }
 
-export function useReliefTiles(options: ReliefTileOptions | null, view: ReliefTileView | null, atRest = true) {
+export function useReliefTiles(options: ReliefTileOptions | null, view: ReliefTileView | null, atRest = true, prepareDrape = false) {
   const { layerId, enabled, rivers = null, theme = "light", opacity = 1 } = options ?? {};
   const requests = useMemo(() => new TileRequests(layerId), [layerId]);
   const cache = useSyncExternalStore(requests.subscribe, requests.getSnapshot);
@@ -159,8 +198,8 @@ export function useReliefTiles(options: ReliefTileOptions | null, view: ReliefTi
   useLayoutEffect(() => () => requests.stop(), [requests]);
   useLayoutEffect(() => requests.updateLive(requested, visible), [requests, requested, visible]);
   useEffect(() => {
-    if (index && requested && atRest) requests.fetch(index, requested);
-  }, [index, requested, atRest, requests]);
+    if (index && requested && atRest) requests.fetch(index, requested, prepareDrape);
+  }, [index, requested, atRest, prepareDrape, requests]);
 
   if (!visible) {
     if (drawn) setDrawn(null);
@@ -169,7 +208,7 @@ export function useReliefTiles(options: ReliefTileOptions | null, view: ReliefTi
 
   const previous = drawn?.requests === requests && drawn.theme === theme && drawn.opacity === opacity ? drawn : null;
   if (previous?.key === visible.key &&
-      visible.pieces.every(({ file }) => previous.pieces.get(file)?.data === cache.get(file))) return previous.layers;
+      visible.pieces.every(({ file }) => previous.pieces.get(file)?.data === cache.get(file))) return previous.result;
 
   // Only attached layers can be reused. Re-entering pieces get new Deck instances from cached attributes.
   const pieces = new Map(visible.pieces.map((piece) => {
@@ -179,7 +218,12 @@ export function useReliefTiles(options: ReliefTileOptions | null, view: ReliefTi
       : buildReliefLayer(`tile-${visible.level.id}-${piece.col}-${piece.row}`, data.relief, theme, data.colors[theme], opacity);
     return [piece.file, { data, layer }];
   }));
-  const layers = Array.from(pieces.values(), ({ layer }) => layer);
-  setDrawn({ requests, key: visible.key, theme, opacity, pieces, layers });
-  return layers;
+  const unchangedData = drawn?.requests === requests && drawn.key === visible.key &&
+    visible.pieces.every(({ file }) => drawn.pieces.get(file)?.data.raw === cache.get(file)?.raw);
+  const result = {
+    layers: Array.from(pieces.values(), ({ layer }) => layer),
+    data: unchangedData ? drawn.result.data : Array.from(pieces.values(), ({ data }) => data.raw),
+  };
+  setDrawn({ requests, key: visible.key, theme, opacity, pieces, result });
+  return result;
 }

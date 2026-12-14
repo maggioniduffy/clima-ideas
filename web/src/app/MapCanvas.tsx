@@ -2,6 +2,9 @@ import DeckGL from "@deck.gl/react";
 import { FlyToInterpolator, MapView, WebMercatorViewport, type Layer, type MapViewState } from "@deck.gl/core";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BASEMAP_ATTRIBUTION_URL, OSM_COPYRIGHT_URL } from "../layers/basemapLayer";
+import { acceptsReliefSurface } from "../layers/drapedLayers";
+import type { ReliefData } from "../layers/reliefLayer";
+import { createReliefSurface, FLAT_RELIEF } from "../layers/reliefSurface";
 import { RELIEF_TILE_REST_MS, type ReliefTileView } from "../layers/reliefTiles";
 import { useReliefTiles, type ReliefTileOptions } from "../layers/useReliefTiles";
 import { IGN_SOURCE_URL, NATURAL_EARTH_RIVERS_URL } from "../layers/rivers";
@@ -50,6 +53,7 @@ export function MapCanvas({
   focus = null,
   insets = NO_INSETS,
   reliefTiles = null,
+  reliefData = null,
   children,
 }: {
   /** Raster basemap, drawn under `layers`; not listed in `data-deck-layers` (that lists data layers only). */
@@ -62,6 +66,8 @@ export function MapCanvas({
   /** Occluded map edges; the camera stays centered in the remaining free area. */
   insets?: Insets;
   reliefTiles?: ReliefTileOptions | null;
+  /** Visible base relief, also used to fill gaps in the displayed tiles. */
+  reliefData?: ReliefData | null;
   children?: ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
@@ -87,24 +93,6 @@ export function MapCanvas({
   // Camera limits (S11): whatever the state holds, the card shows the clamped view; changes are clamped as they arrive.
   const view = useMemo(() => clampView(rawView, size, insets), [rawView, size, insets]);
   const canvasView = useMemo(() => toCanvasViewState(view, insets), [view, insets]);
-  // Latest view and size are read inside the effect without making it re-run on every frame of a pan.
-  const live = useRef({ view, size, insets });
-  useEffect(() => {
-    live.current = { view, size, insets };
-  });
-  useEffect(() => {
-    if (!focus) return;
-    const { view: currentView, size: currentSize, insets: currentInsets } = live.current;
-    const found = resolveFocus(currentView, focus, currentSize, currentInsets);
-    if (!found) return;
-    const target = clampView(found, currentSize, currentInsets);
-    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setView(
-      reduce
-        ? target
-        : { ...target, transitionDuration: FIT_TRANSITION_MS, transitionInterpolator: new FlyToInterpolator({ speed: 1.6 }) },
-    );
-  }, [focus]);
   const [interacting, setInteracting] = useState(false);
   const [rest, setRest] = useState<ReliefTileView | null>(null);
   const tileLayerId = reliefTiles?.layerId;
@@ -121,11 +109,42 @@ export function MapCanvas({
     return () => window.clearTimeout(timeout);
   }, [tileView, interacting]);
 
-  const tiles = useReliefTiles(reliefTiles, tileView, !interacting && rest === tileView);
+  const hasDrapedLayers = layers.some(acceptsReliefSurface);
+  const availableTiles = useReliefTiles(reliefTiles, tileView, !interacting && rest === tileView, hasDrapedLayers);
   const baseReliefId = reliefTiles ? `relief-${reliefTiles.layerId}` : null;
-  const mapLayers = useMemo(() => tiles
-    ? layers.flatMap((layer) => layer.id === baseReliefId ? [layer.clone({ visible: false }), ...tiles] : [layer])
-    : layers, [layers, tiles, baseReliefId]);
+  const tiles = availableTiles && layers.some(({ id }) => id === baseReliefId) ? availableTiles : null;
+  const tileData = tiles?.data;
+  const surface = useMemo(
+    () => hasDrapedLayers ? createReliefSurface(reliefData, tileData) : FLAT_RELIEF,
+    [hasDrapedLayers, reliefData, tileData],
+  );
+  const mapLayers = useMemo(() => tiles || hasDrapedLayers
+    ? layers.flatMap((layer) => {
+      if (tiles && layer.id === baseReliefId) return [layer.clone({ visible: false }), ...tiles.layers];
+      return [acceptsReliefSurface(layer) && layer.props.surface !== surface ? layer.clone({ surface }) : layer];
+    })
+    : layers, [layers, tiles, baseReliefId, hasDrapedLayers, surface]);
+
+  // Focus is a one-shot request that uses the surface drawn on that render.
+  const live = useRef({ view, size, insets, surface });
+  useEffect(() => {
+    live.current = { view, size, insets, surface };
+  });
+  useEffect(() => {
+    if (!focus) return;
+    const { view: currentView, size: currentSize, insets: currentInsets, surface: currentSurface } = live.current;
+    const [west, south, east, north] = focus.bounds;
+    const height = focus.drape ? currentSurface.heightAt((west + east) / 2, (south + north) / 2) : 0;
+    const found = resolveFocus(currentView, focus, currentSize, currentInsets, height);
+    if (!found) return;
+    const target = clampView(found, currentSize, currentInsets);
+    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setView(
+      reduce
+        ? target
+        : { ...target, transitionDuration: FIT_TRANSITION_MS, transitionInterpolator: new FlyToInterpolator({ speed: 1.6 }) },
+    );
+  }, [focus]);
 
   const placed = useMemo(() => {
     if (!markers.length || size.width < 1 || size.height < 1) return [];

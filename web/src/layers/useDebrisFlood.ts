@@ -1,4 +1,4 @@
-import { BitmapLayer } from "@deck.gl/layers";
+import { DrapedFloodLayer } from "./drapedLayers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchLayerBinary, fetchLayerData, type LayerManifest } from "../api/client";
 import { runFlood, type FloodProgress } from "../flowsim/client";
@@ -163,7 +163,7 @@ export function useDebrisFlood(layer: LayerManifest | undefined, active: boolean
   const deckLayer = useMemo(() => {
     if (!overlay) return null;
     const { data, width, height } = floodPixels(overlay.data.maxH, overlay.data.result.grid, theme);
-    return new BitmapLayer({
+    return new DrapedFloodLayer({
       id: "debris-flood",
       image: new ImageData(data, width, height),
       bounds: overlay.bounds,

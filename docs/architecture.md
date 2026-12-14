@@ -129,6 +129,8 @@ cd backend && uv run clima-nqn dem fetch && uv run clima-nqn dem build
 - `tiles/index.json` declara el borde noroeste real de la grilla, los pasos, dimensiones y archivos por nivel.
   Las filas crecen hacia el sur y las columnas hacia el este. Se omiten las piezas cuyo núcleo no tiene datos.
   El manifiesto agrega el índice y la publicación sube primero las piezas enumeradas en él. La API usa la misma lista.
+  The web viewer drapes the debris catchments, outlets, and flood extent over the same relief samples it draws.
+  Where displayed tiles lack samples, it uses the base relief, or zero elevation if the relief is absent or hidden.
 - Desde un worktree, `data/` se resuelve dentro del worktree: pasar `--dest`/`--raw`/`--out` con la ruta del `data/`
   del checkout principal para reusar las teselas.
 - Tras regenerar la capa, recargar el visor sin caché: el navegador puede seguir mostrando el `relief.bin` anterior.

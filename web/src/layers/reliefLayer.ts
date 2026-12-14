@@ -23,6 +23,8 @@ const SHADE_MAX = 1.5;
 export interface ReliefData {
   length: number;
   step: number;
+  /** Full grid footprint for a decoded tile, including cells without a sample. */
+  tileGrid?: { west: number; south: number; columns: number; rows: number };
   riverMask?: Uint8Array;
   /** Interleaved lon, lat, z (m × exaggeration). */
   positions: Float32Array;
@@ -42,7 +44,10 @@ const hex = (h: string): [number, number, number] => [
 
 /** Slate tint for an elevation in meters: piecewise-linear over RELIEF_STOPS_M, theme-specific tokens. */
 export function reliefColor(elevM: number, theme: Theme): [number, number, number] {
-  const stops = tokens.reliefRamp[theme].map(hex);
+  return interpolateReliefTint(elevM, tokens.reliefRamp[theme].map(hex));
+}
+
+function interpolateReliefTint(elevM: number, stops: [number, number, number][]): [number, number, number] {
   const last = RELIEF_STOPS_M.length - 1;
   if (!(elevM > RELIEF_STOPS_M[0])) return stops[0]!;
   if (elevM >= RELIEF_STOPS_M[last]!) return stops[last]!;
@@ -72,9 +77,23 @@ export function hillshade(dzdx: number, dzdy: number): number {
 
 /** Centered differences on the relief grid with distances in meters at the sample's latitude. */
 export function shadeReliefSample(step: number, lat: number, west: number, east: number, south: number, north: number): number {
-  const dxm = step * 111_320 * Math.cos((lat * Math.PI) / 180);
-  const dym = step * 110_574;
-  return hillshade((east - west) / (2 * dxm), (north - south) / (2 * dym));
+  const [dx, dy] = reliefSampleSpacing(step, lat);
+  return hillshade((east - west) / dx, (north - south) / dy);
+}
+
+/** Distances between the opposite neighbors used by the centered differences. */
+export function reliefSampleSpacing(step: number, lat: number): [number, number] {
+  return [2 * (step * 111_320 * Math.cos((lat * Math.PI) / 180)), 2 * (step * 110_574)];
+}
+
+const MAX_TINT_ELEVATION = RELIEF_STOPS_M[RELIEF_STOPS_M.length - 1]!;
+const reliefTints: Partial<Record<Theme, Uint8Array>> = {};
+
+function buildReliefTints(theme: Theme): Uint8Array {
+  const stops = tokens.reliefRamp[theme].map(hex);
+  const colors = new Uint8Array((MAX_TINT_ELEVATION + 1) * 3);
+  for (let m = 0; m <= MAX_TINT_ELEVATION; m++) colors.set(interpolateReliefTint(m, stops), m * 3);
+  return colors;
 }
 
 /** RGBA per point: hypsometric tint multiplied by the hillshade. */
@@ -82,8 +101,8 @@ export function reliefColors(relief: ReliefData, theme: Theme): Uint8Array {
   const cached = relief.colorCache[theme];
   if (cached) return cached;
   const colors = new Uint8Array(relief.length * 4);
-  // 1 m quantization: the tint only changes slowly, so cache it per whole meter
-  const tint = new Map<number, [number, number, number]>();
+  // The tint depends only on theme and whole-meter elevation, so all relief pieces share it.
+  const tint = reliefTints[theme] ??= buildReliefTints(theme);
   const river = riverColor(theme);
   for (let i = 0; i < relief.length; i++) {
     if (relief.riverMask?.[i]) {
@@ -92,12 +111,11 @@ export function reliefColors(relief: ReliefData, theme: Theme): Uint8Array {
       continue;
     }
     const m = Math.round(relief.elevation[i]!);
-    let c = tint.get(m);
-    if (!c) tint.set(m, (c = reliefColor(m, theme)));
+    const c = m > 0 ? Math.min(m, MAX_TINT_ELEVATION) * 3 : 0;
     const s = relief.shade[i]!;
-    colors[i * 4] = Math.min(255, Math.round(c[0] * s));
-    colors[i * 4 + 1] = Math.min(255, Math.round(c[1] * s));
-    colors[i * 4 + 2] = Math.min(255, Math.round(c[2] * s));
+    colors[i * 4] = Math.min(255, Math.round(tint[c]! * s));
+    colors[i * 4 + 1] = Math.min(255, Math.round(tint[c + 1]! * s));
+    colors[i * 4 + 2] = Math.min(255, Math.round(tint[c + 2]! * s));
     colors[i * 4 + 3] = 255;
   }
   relief.colorCache[theme] = colors;

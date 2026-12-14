@@ -1,5 +1,5 @@
 import type { WebMercatorViewport } from "@deck.gl/core";
-import { RELIEF_EXAGGERATION, shadeReliefSample, type ReliefData } from "./reliefLayer";
+import { hillshade, RELIEF_EXAGGERATION, reliefSampleSpacing, type ReliefData } from "./reliefLayer";
 
 export const RELIEF_TILE_INDEX = "tiles/index.json";
 export const RELIEF_TILE_REST_MS = 150;
@@ -131,6 +131,10 @@ export function decodeReliefTile(
   if (buffer.byteLength !== SIDE * SIDE * 2) throw new Error("relief tile: invalid byte length");
   const bytes = new DataView(buffer);
   const at = (x: number, y: number) => bytes.getInt16(2 * (y * SIDE + x), true);
+  const neighbor = (x: number, y: number, elevation: number) => {
+    const value = at(x, y);
+    return value === NODATA ? elevation : value;
+  };
   let length = 0;
   for (let i = 1; i <= CORE; i++) {
     for (let j = 1; j <= CORE; j++) {
@@ -147,20 +151,21 @@ export function decodeReliefTile(
   let point = 0;
   for (let i = 1; i <= CORE; i++) {
     const lat = Math.fround(north - (i - 0.5) * step);
+    const [dx, dy] = reliefSampleSpacing(step, lat);
     for (let j = 1; j <= CORE; j++) {
       const elev = at(j, i);
       if (elev === NODATA) continue;
-      const neighbor = (x: number, y: number) => {
-        const value = at(x, y);
-        return value === NODATA ? elev : value;
-      };
       positions[3 * point] = west + (j - 0.5) * step;
       positions[3 * point + 1] = lat;
       positions[3 * point + 2] = elev * RELIEF_EXAGGERATION;
       elevation[point] = elev;
-      shade[point] = shadeReliefSample(step, lat, neighbor(j - 1, i), neighbor(j + 1, i), neighbor(j, i + 1), neighbor(j, i - 1));
+      shade[point] = hillshade(
+        (neighbor(j + 1, i, elev) - neighbor(j - 1, i, elev)) / dx,
+        (neighbor(j, i - 1, elev) - neighbor(j, i + 1, elev)) / dy,
+      );
       point++;
     }
   }
-  return { length, step, positions, elevation, shade, colorCache: {} };
+  const tileGrid = { west: west + step / 2, south: north - (CORE - 0.5) * step, columns: CORE, rows: CORE };
+  return { length, step, tileGrid, positions, elevation, shade, colorCache: {} };
 }

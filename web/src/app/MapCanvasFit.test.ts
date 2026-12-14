@@ -5,6 +5,28 @@ import { fitView, FIT_MAX_ZOOM, FIT_PADDING_PX, isComfortablyInView, resolveFocu
 const size = { width: 800, height: 600 };
 const view: MapViewState = { longitude: -69.5, latitude: -38.5, zoom: 6, pitch: 40, bearing: 0 };
 
+test("raised focus centers the target and fits the four raised corners inside padded insets", () => {
+  const insets = { right: 240, bottom: 100, top: 60 };
+  const bounds: [number, number, number, number] = [-69.51, -38.51, -69.49, -38.49];
+  const height = 4200;
+  const pitched = { ...view, bearing: 35 };
+  const fitted = resolveFocus(pitched, { bounds }, size, insets, height)!;
+  const vp = new WebMercatorViewport({ ...toCanvasViewState(fitted, insets), ...size });
+  const [x, y] = vp.project([-69.5, -38.5, height]);
+  expect(x).toBeCloseTo((size.width - insets.right) / 2, 0);
+  expect(y).toBeCloseTo((size.height - insets.bottom + insets.top) / 2, 0);
+  for (const lon of [bounds[0], bounds[2]]) for (const lat of [bounds[1], bounds[3]]) {
+    const [px, py] = vp.project([lon!, lat!, height]);
+    expect(px).toBeGreaterThanOrEqual(FIT_PADDING_PX);
+    expect(px).toBeLessThanOrEqual(size.width - insets.right - FIT_PADDING_PX);
+    expect(py).toBeGreaterThanOrEqual(insets.top + FIT_PADDING_PX);
+    expect(py).toBeLessThanOrEqual(size.height - insets.bottom - FIT_PADDING_PX);
+  }
+  expect(isComfortablyInView(fitted, bounds, size, fitted.zoom, insets, height)).toBe(true);
+  expect(resolveFocus(fitted, { bounds, ifNeeded: true }, size, insets, height)).toBeNull();
+  expect(fitView(pitched, bounds, size, { insets, height: 0 })).toEqual(fitView(pitched, bounds, size, { insets }));
+});
+
 test("fitView centres the box, keeps pitch and bearing", () => {
   const v = fitView(view, [-70, -39, -69, -38], size)!;
   expect(v.longitude).toBeCloseTo(-69.5, 3);

@@ -1,4 +1,68 @@
 import { expect, test, setLayer, openLayerMenu, closeLayerMenu } from "./fixtures/test";
+import { WebMercatorViewport } from "@deck.gl/core";
+import { toCanvasViewState } from "../src/app/mapCamera";
+
+test("debris: the raised polygon fill and outlet can be picked at the displayed relief height", async ({ page }) => {
+  const elevation = 1800;
+  const dots = Buffer.alloc(4 * 12);
+  let offset = 0;
+  for (const lat of [-37.66, -37.56]) for (const lon of [-69.14, -69.04]) {
+    dots.writeFloatLE(lon, offset);
+    dots.writeFloatLE(lat, offset + 4);
+    dots.writeFloatLE(elevation, offset + 8);
+    offset += 12;
+  }
+  await page.route(/\/api\/layers\/relief\/data\?file=/, async (route) => {
+    const file = new URL(route.request().url()).searchParams.get("file");
+    if (file === "relief.bin") await route.fulfill({ body: dots, contentType: "application/octet-stream" });
+    else if (file === "relief.meta.json") await route.fulfill({ json: { step: 0.1 } });
+    else await route.fallback();
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await setLayer(page, "debris-catchments", true);
+  const canvas = page.getByTestId("map-canvas");
+  await expect(canvas).toHaveAttribute("data-deck-layers", /relief-relief/);
+  await page.getByTestId("debris-rank-0").click();
+  await expect.poll(async () => Number(await canvas.getAttribute("data-view-zoom"))).toBeGreaterThan(10);
+  const zoom = Number(await canvas.getAttribute("data-view-zoom"));
+  const pitch = Number(await canvas.getAttribute("data-view-pitch"));
+  const [longitude, latitude] = (await canvas.getAttribute("data-view-center"))!.split(",").map(Number);
+  const [right, top, bottom] = (await canvas.getAttribute("data-view-insets"))!.split(",").map(Number);
+  const box = (await canvas.boundingBox())!;
+  const vp = new WebMercatorViewport({
+    ...toCanvasViewState({ longitude: longitude!, latitude: latitude!, zoom, pitch, bearing: 0 }, { right, top, bottom }),
+    width: box.width, height: box.height,
+  });
+  const cursor = await canvas.locator("canvas").evaluate((element) => getComputedStyle(element).cursor);
+  for (const lat of [-37.5925, -37.6]) {
+    await setLayer(page, "debris-catchments", false);
+    await setLayer(page, "debris-catchments", true);
+    await expect(page.getByTestId("debris-empty")).toBeVisible();
+    const [x, y] = vp.project([-69.09, lat, dots.readFloatLE(8) * 3]);
+    await page.mouse.move(box.x + x, box.y + y);
+    await expect(canvas.locator("canvas")).toHaveCSS("cursor", cursor);
+    await page.mouse.click(box.x + x, box.y + y);
+    await expect(page.getByTestId("debris-target")).toHaveText("RP5");
+  }
+});
+
+test("debris: the precomputed flood stays displayed when switching between relief and map", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  await setLayer(page, "debris-catchments", true);
+  await page.getByTestId("debris-rank-1").click();
+  const canvas = page.getByTestId("map-canvas");
+  await expect(canvas).toHaveAttribute("data-deck-layers", /debris-flood/);
+  await page.getByTestId("map-bg-basemap").click();
+  await expect(canvas).toHaveAttribute("data-hidden-layers", /relief-relief/);
+  await expect(canvas).toHaveAttribute("data-deck-layers", /debris-flood/);
+  await page.getByTestId("map-bg-relief").click();
+  await expect(canvas).not.toHaveAttribute("data-hidden-layers", /relief-relief/);
+  await expect(canvas).toHaveAttribute("data-deck-layers", /debris-flood/);
+  expect(errors).toEqual([]);
+});
 
 test("debris: choose a catchment and inspect its panel", async ({ page }) => {
   const errors: string[] = [];
