@@ -1,4 +1,4 @@
-import { forecastModelsForEvent, sharedResponseEvents } from "./eventStory";
+import { forecastKeyFigure, forecastModelsForEvent, riverKeyFigure, sharedResponseEvents } from "./eventStory";
 import type { HindcastCases } from "./hindcast";
 
 const event = (event_id: string, start: string, end: string) => ({ event_id, start, end });
@@ -76,4 +76,28 @@ test("selects only models with the event and returns each model's own record", (
     { id: "second", model: cases.models.second, event: second },
   ]);
   expect(forecastModelsForEvent(cases, "absent")).toEqual([]);
+});
+
+test("takes the first published river peak in event order and keeps its prior flow and lag", () => {
+  const response = { station_id: "first", q_before: null, q_peak: 0, peak_date: "2023-07-02", lag_days: 1, ratio: null,
+    daily: { start: "2023-07-01", q: [null, 0] } };
+  const stations = [
+    { id: "later", name: "Later", river: "Limay", regulated: false },
+    { id: "first", name: "First", river: "Limay", regulated: false },
+  ];
+  const events = { storm: [response, { ...response, station_id: "later", q_before: 10, q_peak: 200 }] };
+  expect(riverKeyFigure({ events, stations }, "storm")).toEqual({
+    name: "First", before: null, peak: 0, peakDate: "2023-07-02", lag: 1,
+  });
+  expect(riverKeyFigure({ events: { storm: [events.storm[1]!] }, stations }, "storm")).toEqual({
+    name: "Later", before: 10, peak: 200, peakDate: "2023-07-02", lag: 1,
+  });
+  expect(riverKeyFigure({ events, stations }, "absent")).toBeNull();
+});
+
+test("pairs observed rain with the selected lead, including zero and unpublished leads", () => {
+  const record = { event_id: "storm", date: "2023-07-02", obs_mm: 20, mean: [0, null], min: [0, null], max: [0, null] };
+  expect(forecastKeyFigure(record, [1, 10], 1)).toEqual({ forecast: 0, observed: 20 });
+  expect(forecastKeyFigure(record, [1, 10], 10)).toEqual({ forecast: null, observed: 20 });
+  expect(forecastKeyFigure(record, [1, 10], 5)).toEqual({ forecast: null, observed: 20 });
 });

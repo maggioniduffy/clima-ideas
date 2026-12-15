@@ -343,11 +343,38 @@
 }
 .event-story { min-width: 0; overflow-wrap: anywhere; }
 .event-story .enso-head button { flex: none; background: var(--raised); }
-.event-story-steps { display: grid; gap: var(--space-3); margin: 0; padding-inline-start: var(--space-4); }
-.event-story-steps > li { min-width: 0; padding-block: var(--space-2); border-top: 1px solid var(--border); }
-.event-story-steps > li > h3 { margin: 0 0 var(--space-2); font-size: 16px; font-weight: 400; }
-.event-story-steps .kv { margin: 0; grid-template-columns: minmax(7rem, 1fr) minmax(0, auto); }
-.event-story-steps .ar-sort, .event-story-steps .hind-select { min-height: 44px; background: var(--raised); }
+.event-story-steps {
+  display: grid; grid-template-columns: repeat(4, minmax(max-content, 1fr)); gap: var(--space-1);
+  margin: 0 0 var(--space-3); padding: 0; list-style: none; border-bottom: 1px solid var(--border);
+}
+.event-story-steps button, .event-story-actions button {
+  min-height: 44px; padding: var(--space-1) var(--space-2);
+  background: transparent; color: var(--text); border: 0;
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+.event-story-steps button {
+  width: 100%; padding-inline: var(--space-1); border-bottom: 2px solid transparent;
+  white-space: nowrap; overflow-wrap: normal;
+}
+.event-story-steps [aria-current="step"] { border-bottom-color: var(--text); font-weight: 700; }
+.event-story-step h3 { margin: 0 0 var(--space-2); font-size: 16px; font-weight: 400; }
+.event-story-step .kv { margin: 0; grid-template-columns: minmax(7rem, 1fr) minmax(0, auto); }
+.event-story-step .ar-sort, .event-story-step .hind-select { min-height: 44px; background: var(--raised); }
+.event-story-figure {
+  margin-block: 0 var(--space-3); padding: var(--space-2) var(--space-3);
+  background: var(--well); border-inline-start: 2px solid var(--border);
+}
+.event-story-figure-label { color: var(--text-muted); }
+.event-story-figure strong {
+  display: block; margin-block: var(--space-1);
+  font-size: clamp(1.25rem, 5vw, 1.75rem); line-height: 1.2; font-variant-numeric: tabular-nums;
+}
+.event-story-actions {
+  display: flex; gap: var(--space-2); margin-top: var(--space-3); padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+.event-story-actions button { padding-inline: var(--space-4); background: var(--raised); border-radius: var(--radius-pill); }
+.event-story-next { margin-inline-start: auto; }
 
 /* Narrow screens (<= 800 px): the map is on top at full width, the panel and the timeline stack under it and the page scrolls.
    The menu keeps floating top-left over the map; there are no drag handles. */

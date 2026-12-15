@@ -80,14 +80,14 @@ Outfit (Google Fonts, 300/400/500/600) para todo el texto de la interfaz; token 
 
 ## Historia del evento
 
-Con un río atmosférico elegido, el botón «Ver historia del evento» abre la tarjeta de detalle. La historia acompaña al
-evento seleccionado y presenta cuatro pasos en orden: aire (horarios, duración e IVT máximo), lluvia (acumulado medio de
-ERA5 para el área de detección durante todo el evento), río (caudal y otras tormentas que comparten la ventana de
-respuesta o cuyo período de respuesta incluye el caudal máximo de alguna estación) y
-pronóstico retrospectivo (modelo, anticipación, rango y observado de ERA5 para un día en la caja de verificación).
-Cada paso muestra sus fuentes y períodos y tiene su propio estado de carga. El inspector conserva sus datos y su gráfico
-de caudal. La historia y ENSO comparten la tarjeta de detalle. El recorrido guiado oculta la historia y la restaura al
-cerrarse. La tarjeta se apila con el inspector en pantallas angostas y usa los mismos controles y tokens en ambos temas.
+«Ver historia del evento» abre una tarjeta que muestra un paso a la vez. La barra permite ir a Aire, Lluvia, Río o
+Pronóstico, y los botones «Anterior» y «Siguiente» recorren la historia en orden. Al cambiar de evento, la tarjeta
+vuelve a Aire.
+
+Cada paso destaca su cifra principal antes del detalle. Aire muestra IVT máximo y duración. Lluvia muestra el
+acumulado medio de ERA5. Río muestra el caudal máximo y su demora desde el inicio, con el gráfico y el aviso de
+ventana compartida. Pronóstico compara la lluvia pronosticada y observada para el modelo y la anticipación elegidos,
+con su gráfico, el aviso retrospectivo y los enlaces oficiales.
 
 ## Mapa base y cámara
 
