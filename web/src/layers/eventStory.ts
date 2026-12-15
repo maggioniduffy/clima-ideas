@@ -1,5 +1,5 @@
-import type { ArEvent } from "../api/client";
-import type { HindcastCases } from "./hindcast";
+import type { ArEvent, ArResponses } from "../api/client";
+import type { HindcastCases, HindcastEvent } from "./hindcast";
 
 const DAY_MS = 86_400_000;
 type EventDates = Pick<ArEvent, "event_id" | "start" | "end">;
@@ -38,4 +38,20 @@ export function forecastModelsForEvent(cases: Pick<HindcastCases, "models">, eve
     const event = model.events.find((candidate) => candidate.event_id === eventId);
     return event ? [{ id, model, event }] : [];
   });
+}
+
+export function riverKeyFigure(responses: Pick<ArResponses, "events" | "stations">, eventId: string) {
+  const response = responses.events[eventId]?.find(({ q_peak }) => Number.isFinite(q_peak));
+  if (!response) return null;
+  return {
+    name: responses.stations.find(({ id }) => id === response.station_id)?.name ?? response.station_id,
+    before: response.q_before,
+    peak: response.q_peak,
+    peakDate: response.peak_date,
+    lag: response.lag_days,
+  };
+}
+
+export function forecastKeyFigure(event: HindcastEvent, leads: readonly number[], lead: number) {
+  return { forecast: event.mean[leads.indexOf(lead)] ?? null, observed: event.obs_mm };
 }
