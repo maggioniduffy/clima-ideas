@@ -74,6 +74,7 @@ interface ViewerSelection {
   cell: CellRef | null;
   catchment: number | null;
   ensoOpen: boolean;
+  storyOpen: boolean;
   arToggles: ArToggles;
 }
 
@@ -139,9 +140,12 @@ export function Shell() {
   const eventsActive = !!eventsLayer && s.activeIds.has(eventsLayer.id);
   const enso = useEnsoStats(eventsLayer, eventsActive);
   const ensoExtremes = useEnsoExtremes(eventsLayer, eventsActive);
-  const responses = useArResponses(eventsLayer, eventsActive).data;
+  const river = useArResponses(eventsLayer, eventsActive);
+  const responses = river.data;
   const ratios = useMemo(() => responseRatios(responses), [responses]);
   const [ensoOpen, setEnsoOpen] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(false);
+  const storyTrigger = useRef<HTMLButtonElement | null>(null);
   const showEnso = ensoOpen && eventsActive && enso.status !== "none";
   const [ivtView, setIvtView] = useState<IvtView>("drape");
   const theme = useTheme();
@@ -169,6 +173,9 @@ export function Shell() {
   const [arSortKey, setArSortKey] = useState<SortKey>("ivt_max");
   const [arTopOn, setArTopOn] = useState(false);
   const ar = useArEvents(eventsLayer, eventsActive, { relief: s.activeRelief?.data ?? null, view: ivtView, toggles: arToggles });
+  const storyEvent = eventsActive ? ar.selectedEvent : null;
+  if (storyOpen && !touring && !storyEvent) setStoryOpen(false);
+  const showStory = storyOpen && !touring && !!storyEvent && !showEnso && s.selectedLayer?.id === eventsLayer?.id;
   // In the drape view the relief itself carries the IVT: swap its slate colors for the frame's drape colors.
   const reliefOpacity = background === "both" ? RELIEF_OPACITY_BOTH : 1;
   const reliefId = s.activeRelief?.layerId;
@@ -221,7 +228,7 @@ export function Shell() {
   const debrisFlood = useDebrisFlood(debrisLayer, debrisActive, floodCatchment, debris.t, debris.cnId);
   const hindcastLayer = s.layers.find((l) => l.id === HINDCAST_LAYER_ID);
   const hindcastActive = !!hindcastLayer && s.activeIds.has(hindcastLayer.id);
-  const hindcast = useHindcast(hindcastLayer, s.layers.find((l) => l.id === ANALOGS_LAYER_ID), hindcastActive);
+  const hindcast = useHindcast(hindcastLayer, s.layers.find((l) => l.id === ANALOGS_LAYER_ID), hindcastActive, showStory);
   const forecastLayer = s.layers.find((l) => l.id === FORECAST_LAYER_ID);
   const forecastActive = !!forecastLayer && s.activeIds.has(forecastLayer.id);
   const forecast = useForecastOutlook(forecastLayer, forecastActive);
@@ -271,6 +278,7 @@ export function Shell() {
       cell: ar.pickedCell,
       catchment: debris.selectedId,
       ensoOpen,
+      storyOpen,
       arToggles,
     };
     tourDestination.current = "intro";
@@ -285,6 +293,7 @@ export function Shell() {
     ar.pickCell(saved.cell);
     debris.select(saved.catchment);
     setEnsoOpen(saved.ensoOpen);
+    setStoryOpen(saved.storyOpen);
     setArToggles(saved.arToggles);
   };
 
@@ -469,9 +478,29 @@ export function Shell() {
             expanded={expanded}
             onToggleExpanded={() => setExpanded((e) => !e)}
             event={{ selected: ar.selectedEvent, loadingFrames: ar.loadingFrames, reading: ar.reading, responses }}
+            storyButtonRef={storyTrigger}
+            story={storyEvent && !touring ? {
+              open: showStory,
+              onOpen: () => {
+                setEnsoOpen(false);
+                setStoryOpen(true);
+              },
+            } : undefined}
           />
           <DetailCard
             onOpenArEvent={openArEvent}
+            story={showStory && storyEvent && eventsLayer ? {
+              event: storyEvent,
+              catalog: ar.events,
+              source: eventsLayer.source,
+              period: eventsLayer.period,
+              river,
+              forecast: { status: hindcast.casesStatus, data: hindcast.cases },
+              onClose: () => {
+                setStoryOpen(false);
+                storyTrigger.current?.focus();
+              },
+            } : null}
             flood={floodPoint ? flood : null}
             convection={
               convActive && convLayer && s.selectedLayer?.id === convLayer.id
@@ -523,7 +552,10 @@ export function Shell() {
               onSelectEvent={selectEvent}
               ensoStatus={enso.status}
               ensoOpen={showEnso}
-              onToggleEnso={() => setEnsoOpen((o) => !o)}
+              onToggleEnso={() => {
+                setStoryOpen(false);
+                setEnsoOpen((o) => !o);
+              }}
             />
           )}
         </div>

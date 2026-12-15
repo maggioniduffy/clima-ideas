@@ -332,6 +332,23 @@
 .enso-foot p { margin: 0 0 var(--space-2); }
 .enso-caveats { margin: 0; padding-left: var(--space-4); }
 
+.event-story-open {
+  align-self: flex-start; min-height: 44px; margin: var(--space-2) 0; padding: 0 var(--space-4);
+  border: 0; border-radius: var(--radius-pill); background: var(--raised); color: var(--text);
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+.event-story-open[aria-expanded="true"] { background: var(--ctrl); color: var(--on-ctrl); }
+.event-story-open:focus-visible, .event-story button:focus-visible, .event-story select:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.event-story { min-width: 0; overflow-wrap: anywhere; }
+.event-story .enso-head button { flex: none; background: var(--raised); }
+.event-story-steps { display: grid; gap: var(--space-3); margin: 0; padding-inline-start: var(--space-4); }
+.event-story-steps > li { min-width: 0; padding-block: var(--space-2); border-top: 1px solid var(--border); }
+.event-story-steps > li > h3 { margin: 0 0 var(--space-2); font-size: 16px; font-weight: 400; }
+.event-story-steps .kv { margin: 0; grid-template-columns: minmax(7rem, 1fr) minmax(0, auto); }
+.event-story-steps .ar-sort, .event-story-steps .hind-select { min-height: 44px; background: var(--raised); }
+
 /* Narrow screens (<= 800 px): the map is on top at full width, the panel and the timeline stack under it and the page scrolls.
    The menu keeps floating top-left over the map; there are no drag handles. */
 @media (max-width: 800px) {

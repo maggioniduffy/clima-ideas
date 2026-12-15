@@ -24,5 +24,6 @@ export function useArResponses(layer: LayerManifest | undefined, active: boolean
     };
   }, [active, layerId, listed, data, failed]);
 
-  return { data };
+  const status = !active || !layerId || !listed ? "none" : failed ? "error" : data ? "ready" : "loading";
+  return { data, status } as const;
 }
