@@ -1,42 +1,42 @@
 {
  "ecmwf": {
-  "attempted_run_date": "2026-12-29",
+  "attempted_run_date": "2026-12-30",
   "detail": null,
   "error": null,
-  "file": "ecmwf/2026-12-29.parquet",
+  "file": "ecmwf/2026-12-30.parquet",
   "lag_days": -9,
-  "last_run_date": "2026-12-29",
-  "newest_value_date": "2027-01-07",
+  "last_run_date": "2026-12-30",
+  "newest_value_date": "2027-01-08",
   "rows": 30,
   "status": "ok",
-  "updated_at": "2026-12-29T18:00:50.930546+00:00"
+  "updated_at": "2026-12-30T20:39:58.542884+00:00"
  },
  "era5t": {
-  "attempted_run_date": "2026-12-29",
+  "attempted_run_date": "2026-12-30",
   "detail": null,
   "error": null,
-  "file": "era5t/2026-12-29.parquet",
+  "file": "era5t/2026-12-30.parquet",
   "lag_days": 7,
-  "last_run_date": "2026-12-29",
-  "newest_value_date": "2026-12-22",
+  "last_run_date": "2026-12-30",
+  "newest_value_date": "2026-12-23",
   "rows": 24,
   "status": "ok",
-  "updated_at": "2026-12-29T18:00:46.256001+00:00"
+  "updated_at": "2026-12-30T20:39:53.893386+00:00"
  },
  "era5t_regions": {
-  "attempted_run_date": "2026-12-29",
+  "attempted_run_date": "2026-12-30",
   "detail": null,
   "error": null,
-  "file": "era5t_regions/2026-12-29.parquet",
+  "file": "era5t_regions/2026-12-30.parquet",
   "lag_days": 7,
-  "last_run_date": "2026-12-29",
-  "newest_value_date": "2026-12-22",
+  "last_run_date": "2026-12-30",
+  "newest_value_date": "2026-12-23",
   "rows": 24,
   "status": "ok",
-  "updated_at": "2026-12-29T18:09:11.074297+00:00"
+  "updated_at": "2026-12-30T20:40:10.615700+00:00"
  },
  "flow": {
-  "attempted_run_date": "2026-12-29",
+  "attempted_run_date": "2026-12-30",
   "detail": null,
   "error": "RuntimeError: source returned no rows",
   "file": null,
@@ -45,24 +45,24 @@
   "newest_value_date": null,
   "rows": null,
   "status": "failed",
-  "updated_at": "2026-12-29T18:00:33.960284+00:00"
+  "updated_at": "2026-12-30T20:39:47.079377+00:00"
  },
  "gefs": {
-  "attempted_run_date": "2026-12-29",
+  "attempted_run_date": "2026-12-30",
   "detail": null,
   "error": null,
-  "file": "gefs/2026-12-29.parquet",
+  "file": "gefs/2026-12-30.parquet",
   "lag_days": -9,
-  "last_run_date": "2026-12-29",
-  "newest_value_date": "2027-01-07",
+  "last_run_date": "2026-12-30",
+  "newest_value_date": "2027-01-08",
   "rows": 60,
   "status": "ok",
-  "updated_at": "2026-12-29T18:08:56.854420+00:00"
+  "updated_at": "2026-12-30T20:40:02.419375+00:00"
  },
  "gefs_regions": {
-  "attempted_run_date": "2026-12-29",
+  "attempted_run_date": "2026-12-30",
   "detail": {
-   "init_date": "2026-12-29",
+   "init_date": "2026-12-30",
    "members_present": [
     "c00",
     "p01",
@@ -73,24 +73,24 @@
    "missing_steps": {}
   },
   "error": null,
-  "file": "gefs_regions/2026-12-29.parquet",
+  "file": "gefs_regions/2026-12-30.parquet",
   "lag_days": -9,
-  "last_run_date": "2026-12-29",
-  "newest_value_date": "2027-01-07",
+  "last_run_date": "2026-12-30",
+  "newest_value_date": "2027-01-08",
   "rows": 150,
   "status": "ok",
-  "updated_at": "2026-12-29T18:09:00.111157+00:00"
+  "updated_at": "2026-12-30T20:40:03.793873+00:00"
  },
  "oni": {
-  "attempted_run_date": "2026-12-29",
+  "attempted_run_date": "2026-12-30",
   "detail": null,
   "error": null,
-  "file": "oni/2026-12-29.parquet",
-  "lag_days": 89,
-  "last_run_date": "2026-12-29",
+  "file": "oni/2026-12-30.parquet",
+  "lag_days": 90,
+  "last_run_date": "2026-12-30",
   "newest_value_date": "2026-10-01",
   "rows": 922,
   "status": "ok",
-  "updated_at": "2026-12-29T18:00:45.752869+00:00"
+  "updated_at": "2026-12-30T20:39:53.661132+00:00"
  }
 }
